@@ -15,6 +15,7 @@ import com.backend.givr.shared.entity.Skill;
 import com.backend.givr.shared.entity.projects.Initiative;
 import com.backend.givr.shared.entity.projects.Project;
 import com.backend.givr.shared.enums.ApplicationStatus;
+import com.backend.givr.shared.enums.ProjectType;
 import com.backend.givr.shared.exceptions.DuplicateAccountException;
 import com.backend.givr.shared.exceptions.IllegalOperationException;
 import com.backend.givr.shared.exceptions.MaxApplicantsReachedException;
@@ -37,6 +38,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -65,7 +68,7 @@ public class ApplicationService {
     @Autowired
     private ObjectMapper objectMapper;
 
-    public ProjectApplication apply(Volunteer volunteer, ProjectApplicationForm applicationForm, String email){
+    public ProjectApplication apply(Volunteer volunteer, ProjectApplicationForm applicationForm, String email, ProjectType projectType){
         Project project = projectRepo.findById( applicationForm.getProjectId())
                 .orElseThrow(()-> new EntityNotFoundException("Attempting to apply to a project that does not exist"));
 
@@ -89,10 +92,20 @@ public class ApplicationService {
         }
         try{
             var projectApplication =  repo.save(application);
-            emailService.sendApplicationSubmittedEmail(volunteer.getFirstname(), project.getTitle(), organizerName,
-                    String.format("%S, %S", project.getAddress(), project.getLocation().getState()), email);
+            if(projectType.equals(ProjectType.Organization)) {
+                emailService.sendApplicationSubmittedEmail(volunteer.getFirstname(), project.getTitle(), organizerName,
+                        String.format("%S, %S", project.getAddress(), project.getLocation().getState()), email);
 
-            emailService.sendApplicationNotificationEmail(organizerName, project.getTitle(), email);
+                emailService.sendApplicationNotificationEmail(organizerName, project.getTitle(), project.getCreator().getOrganization().getEmail());
+
+            } else {
+                emailService.sendInitiativeApplicationSubmitted(volunteer.getFirstname(), project.getTitle(), LocalDateTime.now(ZoneId.of("Africa/Lagos"))
+                                .format(DateTimeFormatter.ISO_LOCAL_DATE),
+                        "", email);
+
+                emailService.sendNewVolunteerApplication(organizerName, volunteer.getFirstname(), project.getTitle(), "",
+                        project.getCreator().getIndividual().getEmail());
+            }
             return projectApplication;
         }catch (DataIntegrityViolationException e){
             log.info(e.getLocalizedMessage());
@@ -100,27 +113,39 @@ public class ApplicationService {
         }
     }
 
+    public ProjectApplication apply(Volunteer volunteer, ProjectApplicationForm applicationForm, String email){
+        return apply( volunteer, applicationForm, email, ProjectType.Organization);
+    }
+
     public void cancelApplication(Long projectId, Volunteer volunteer){
         Project project = em.getReference(Project.class, projectId);
         repo.deleteByProjectAndVolunteer(project, volunteer);
     }
 
-    public void notifyApplicationChange(ProjectApplication application, Project project, ApplicationStatus status){
-
+    public void notifyApplicationChange(ProjectApplication application, Project project, ApplicationStatus status, ProjectType projectType){
         switch (status){
             case APPROVED -> {
                 String name = project.getOrganizerName();
                 String address = String.format("%s, %S", project.getAddress(), project.getLocation().getState());
-                emailService.sendApplicationApproved(application.getVolunteer().getFirstname(), project.getTitle(),
+                if(projectType.equals(ProjectType.Organization))
+                    emailService.sendApplicationApproved(application.getVolunteer().getFirstname(), project.getTitle(),
                         name,address, application.getEmail());
+                else emailService.sendInitiativeApplicationAccepted(application.getVolunteer().getFirstname(), project.getTitle(), project.getStartDate(),
+                        "", application.getEmail());
             }
             case REJECTED -> {
                 String name = project.getOrganizerName();
-                emailService.sendApplicationRejected(application.getVolunteer().getFirstname(), project.getTitle(),
+                if(projectType.equals(ProjectType.Organization))
+                    emailService.sendApplicationRejected(application.getVolunteer().getFirstname(), project.getTitle(),
                         name, application.getEmail());
+                else
+                    emailService.sendInitiativeApplicationRejected(application.getVolunteer().getFirstname(), project.getTitle(),
+                            "", application.getEmail());
             }
         }
     }
+
+
 
     @Transactional
     public void changeApplicationStatus(Long applicationId,ApplicationStatus status){
@@ -133,7 +158,7 @@ public class ApplicationService {
     }
 
 
-    protected void changeApplicationStatus(ProjectApplication application, ApplicationStatus status){
+    protected void changeApplicationStatus(ProjectApplication application, ApplicationStatus status, ProjectType type){
         Project project = application.getProject();
 
         if(project.getApprovedList().size() >= project.getMaxVolunteers())
@@ -151,8 +176,13 @@ public class ApplicationService {
         if(status == ApplicationStatus.APPROVED){
             redisService.addAuthorizedUserProjects(application.getVolunteer().getVolunteerId(), project.getProjectId());
         }
-        notifyApplicationChange(application, project, status);
+        notifyApplicationChange(application, project, status, type);
     }
+
+    protected void changeApplicationStatus(ProjectApplication application, ApplicationStatus status){
+       changeApplicationStatus(application, status, ProjectType.Organization);
+    }
+
     private void checkNull(Project project, Volunteer volunteer){
         if(Objects.isNull(volunteer) && Objects.isNull(project))
             throw new IllegalArgumentException("Null values are not accepted");

@@ -38,6 +38,7 @@ public class VolunteerVerificationSession {
     @Column(nullable = false)
     private String lastname;
 
+    @Enumerated(EnumType.STRING)
     private ReviewStatus reviewStatus;
 
     private String review;

@@ -11,6 +11,7 @@ import com.backend.givr.admin.mapper.AdminMapper;
 import com.backend.givr.admin.repos.AdminRepo;
 import com.backend.givr.admin.repos.ProjectReviewRepo;
 import com.backend.givr.admin.repos.ReviewRepo;
+import com.backend.givr.config.properties.VerificationFeeProperties;
 import com.backend.givr.organization.entity.Organization;
 import com.backend.givr.organization.service.OrganizationService;
 import com.backend.givr.shared.dtos.InitiativeResponseDto;
@@ -61,6 +62,7 @@ public class AdminService {
     private final AdminMapper mapper;
     private final ProjectMapper projectMapper;
     private final EntityManager manager;
+    private final VerificationFeeProperties feeProperties;
 
     private final EmailService emailService;
     private final OTPService otpService;
@@ -153,12 +155,21 @@ public class AdminService {
 
         if(reviewDto.isApproved()){
             project.setReviewStatus(status);
-            emailService.sendProjectReviewStatusUpdate(project.getOrganizerName(),
-                    project.getCreator().getIndividual().getEmail(), status, reviewDto.reason());
+            if(!project.getCreator().hasFreeProject())
+                emailService.sendInitiativeApprovedPaymentRequired(project.getOrganizerName(),
+                    project.getTitle(), String.format("%s", feeProperties.initiativeCreationFee()),
+                    "",
+                    project.getCreator().getIndividual().getEmail());
+            else
+                emailService.sendInitiativeApprovedFree(project.getOrganizerName(),
+                        project.getTitle(),
+                        "",
+                        project.getCreator().getIndividual().getEmail());
         }else {
             project.setReviewStatus(status);
-            emailService.sendProjectReviewStatusUpdate(project.getOrganizerName(),
-                    project.getCreator().getIndividual().getEmail(), status, reviewDto.reason());
+            emailService.sendInitiativeRejected(project.getOrganizerName(),
+                    project.getTitle(),  reviewDto.reason(), "",
+                    project.getCreator().getIndividual().getEmail());
         }
 
         return mapper.toDto(createProjectReview(reviewDto, project, admin));

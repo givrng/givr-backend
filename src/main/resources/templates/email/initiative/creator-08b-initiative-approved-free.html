@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>Your initiative has been approved! 🎉</title>
+  <!--[if mso]>
+  <noscript><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+  <style>table,td,p,a,h1{font-family:Arial,Helvetica,sans-serif !important;}</style>
+  <![endif]-->
+  <!--[if !mso]><!-->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!--<![endif]-->
+  <style>
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    body { margin:0 !important; padding:0 !important; width:100% !important; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+    table { border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt; }
+    img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; }
+    a[x-apple-data-detectors] { color:inherit !important; text-decoration:none !important; }
+    .btn:hover { background-color:#155FC0 !important; }
+    @media screen and (max-width:620px) {
+      .container { width:100% !important; }
+      .px { padding-left:20px !important; padding-right:20px !important; }
+      .h1 { font-size:22px !important; line-height:30px !important; }
+      .btn-wrap, .btn-wrap td { width:100% !important; }
+      .btn { display:block !important; text-align:center !important; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .bg-page { background-color:#0F1419 !important; }
+      .bg-card { background-color:#1A1F26 !important; border-color:#2A313B !important; }
+      .panel { background-color:#222932 !important; border-color:#2F3742 !important; }
+      .t-body, .t-body strong, .h1 { color:#E8EAED !important; }
+      .t-muted { color:#A9AEB8 !important; }
+      .link { color:#8AB4F8 !important; }
+      .badge { background-color:#26303B !important; }
+    }
+  </style>
+</head>
+<body class="bg-page" style="margin:0;padding:0;background-color:#F7FAFC;">
+  <div role="article" aria-roledescription="email" aria-label="Your initiative has been approved!" lang="en">
+    <!-- Preview text shown next to the subject in the inbox -->
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F7FAFC;opacity:0;">Publish [[${initiativeName}]] now. Your first publication is free.&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg-page" style="background-color:#F7FAFC;">
+      <tr>
+        <td align="center" style="padding:32px 12px;">
+          <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+          <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="container" style="width:600px;max-width:600px;">
+            <tr>
+              <td class="px" style="padding:0 8px 20px;">
+                <a th:href="${appUrl}" target="_blank" style="text-decoration:none;"><img th:src="${logoUrl}" width="104" height="35" alt="Givr" style="display:block;width:104px;height:35px;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:22px;font-weight:700;color:#1A73E8;"></a>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg-card" style="border-collapse:separate;background-color:#FFFFFF;border:1px solid #E7EAEE;border-radius:14px;">
+                  <tr><td height="4" style="height:4px;line-height:4px;font-size:4px;background-color:#34A853;border-radius:13px 13px 0 0;">&nbsp;</td></tr>
+                  <tr>
+                    <td class="px" style="padding:36px 40px 12px;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr><td class="badge" width="56" height="56" align="center" valign="middle" style="width:56px;height:56px;border-radius:28px;background-color:#E8F5EC;font-size:26px;line-height:56px;">&#127881;</td></tr>
+                      </table>
+                      <h1 class="h1 t-body" style="margin:20px 0 20px;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:24px;line-height:32px;font-weight:700;color:#323338;">Your initiative has been approved!</h1>
+                      <p class="t-body" style="margin:0 0 16px;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:15px;line-height:24px;color:#323338;">Hello [[${recipientName}]],</p>
+                      <p class="t-body" style="margin:0 0 16px;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:15px;line-height:24px;color:#323338;">Your initiative, <strong style="font-weight:600;color:#323338;">[[${initiativeName}]]</strong>, has been approved by Givr.</p>
+                      <p class="t-body" style="margin:0 0 16px;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:15px;line-height:24px;color:#323338;">As a first-time creator, you can publish it for free using your one free initiative entitlement. Publish it now to start receiving applications and contributions.</p>
+                      
+                      
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="panel" style="margin:4px 0 24px;background-color:#F8FAFC;border:1px solid #E7EAEE;border-radius:10px;">
+                <tr>
+                  <td style="padding:16px 18px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td class="t-muted d-row" valign="top" style="padding:0 12px 0 0;width:38%;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;color:#676879;">Initiative</td>
+                      <td class="t-body d-row" valign="top" style="padding:0 0 0;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:14px;line-height:20px;font-weight:600;color:#323338;">[[${initiativeName}]]</td>
+                    </tr>
+<tr>
+                      <td class="t-muted d-row" valign="top" style="padding:10px 12px 0 0;width:38%;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;color:#676879;">Initiative Activation Fee</td>
+                      <td class="t-body d-row" valign="top" style="padding:10px 0 0;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:14px;line-height:20px;font-weight:600;color:#323338;">Free (first initiative)</td>
+                    </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn-wrap" style="margin:8px 0 8px;">
+                <tr>
+                  <td align="center" bgcolor="#1A73E8" style="border-radius:8px;background-color:#1A73E8;">
+                    <!--[if mso]>
+                    <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="[[${publishUrl}]]" style="height:48px;v-text-anchor:middle;width:260px;" arcsize="17%" stroke="f" fillcolor="#1A73E8">
+                      <w:anchorlock/>
+                      <center style="color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">Publish your initiative</center>
+                    </v:roundrect>
+                    <![endif]-->
+                    <!--[if !mso]><!-- -->
+                    <a th:href="${publishUrl}" target="_blank" class="btn" style="display:inline-block;padding:14px 28px;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:15px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">Publish your initiative</a>
+                    <!--<![endif]-->
+                  </td>
+                </tr>
+              </table>
+                      
+                      
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="px" style="padding:20px 40px 36px;">
+                      <p class="t-body" style="margin:0;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:15px;line-height:24px;color:#323338;">The Givr Team &#128153;</p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="px" align="center" style="padding:24px 24px 0;">
+                <p class="t-muted" style="margin:0 0 8px;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#676879;">Questions? <a th:href="${supportUrl}" target="_blank" class="link" style="color:#1A73E8;text-decoration:underline;">Contact the Givr team</a></p>
+                <p class="t-muted" style="margin:0 0 8px;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#8A8D98;">You're receiving this email because you created an initiative on Givr.</p>
+                <th:block th:unless="${#strings.isEmpty(preferencesUrl)}"><p class="t-muted" style="margin:0 0 8px;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#8A8D98;"><a th:href="${preferencesUrl}" target="_blank" class="link" style="color:#8A8D98;text-decoration:underline;">Manage email preferences</a></p></th:block>
+                <p class="t-muted" style="margin:0;font-family:'Poppins', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#8A8D98;">&copy; Givr. Bringing people together for good.</p>
+              </td>
+            </tr>
+          </table>
+          <!--[if mso]></td></tr></table><![endif]-->
+        </td>
+      </tr>
+    </table>
+  </div>
+</body>
+</html>

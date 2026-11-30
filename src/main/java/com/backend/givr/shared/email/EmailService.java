@@ -29,6 +29,8 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -118,6 +120,161 @@ public class EmailService {
         sendEmail(html, recipient, "BaseProject application rejected");
     }
 
+    public void sendInitiativeApplicationSubmitted(String name, String initiativeName, String submittedDate, String applicationUrl, String recipient) {
+        String html = emailTemplateService.initiativeApplicationSubmitted(name, initiativeName, submittedDate, applicationUrl);
+        sendEmail(html, recipient, "Application submitted: " + initiativeName);
+    }
+
+    public void sendInitiativeApplicationAccepted(String name, String initiativeName, LocalDate startDate, String initiativeUrl, String recipient) {
+        String html = emailTemplateService.initiativeApplicationAccepted(name, initiativeName, startDate);
+        sendEmail(html, recipient, "Your application was accepted: " + initiativeName);
+    }
+
+    public void sendInitiativeApplicationRejected(String name, String initiativeName, String exploreUrl, String recipient) {
+        String html = emailTemplateService.initiativeApplicationRejected(name, initiativeName, exploreUrl);
+        sendEmail(html, recipient, "An update on your application: " + initiativeName);
+    }
+
+    public void sendInitiativeServiceSubmission(String name, String initiativeName, String serviceName, String contributionUrl, String recipient) {
+        String html = emailTemplateService.initiativeServiceSubmission(name, initiativeName, serviceName, contributionUrl);
+        sendEmail(html, recipient, "Service offer submitted: " + initiativeName);
+    }
+
+    public void sendInitiativeServiceAccepted(String name, String initiativeName, String serviceName, String initiativeUrl, String recipient) {
+        String html = emailTemplateService.initiativeServiceAccepted(name, initiativeName, serviceName, initiativeUrl);
+        sendEmail(html, recipient, "Service offer accepted: " + initiativeName);
+    }
+
+    public void sendInitiativeServiceRejected(String name, String initiativeName, String serviceName, String exploreUrl, String recipient) {
+        String html = emailTemplateService.initiativeServiceRejected(name, initiativeName, serviceName, exploreUrl);
+        sendEmail(html, recipient, "An update on your service offer: " + initiativeName);
+    }
+
+    public void sendInitiativeItemSubmission(String name, String initiativeName, String itemName, String quantity, String contributionUrl, String recipient) {
+        String html = emailTemplateService.initiativeItemSubmission(name, initiativeName, itemName, quantity, contributionUrl);
+        sendEmail(html, recipient, "Item contribution submitted: " + initiativeName);
+    }
+
+    public void sendInitiativeItemAccepted(String name, String initiativeName, String itemName, String quantity, String initiativeUrl, String recipient) {
+        String html = emailTemplateService.initiativeItemAccepted(name, initiativeName, itemName, quantity, initiativeUrl);
+        sendEmail(html, recipient, "Item contribution accepted: " + initiativeName);
+    }
+
+    public void sendInitiativeItemRejected(String name, String initiativeName, String itemName, String quantity, String exploreUrl, String recipient) {
+        String html = emailTemplateService.initiativeItemRejected(name, initiativeName, itemName, quantity, exploreUrl);
+        sendEmail(html, recipient, "An update on your item contribution: " + initiativeName);
+    }
+
+    public void sendInitiativeContributionStatusUpdated(String name, String initiativeName, String contributionType, String newStatus, String contributionUrl, String recipient) {
+        String html = emailTemplateService.initiativeContributionStatusUpdated(name, initiativeName, contributionType, newStatus, contributionUrl);
+        sendEmail(html, recipient, "Contribution status updated: " + initiativeName);
+    }
+
+    public void sendInitiativeContributionConfirmed(String name, String initiativeName, String contributionName, String completionStatus, String initiativeUrl, String recipient) {
+        String html = emailTemplateService.initiativeContributionConfirmed(name, initiativeName, contributionName, completionStatus, initiativeUrl);
+        sendEmail(html, recipient, "Contribution confirmed: " + initiativeName);
+    }
+
+    public void sendUpcomingInitiativeReminder(String name, String initiativeName, String date, String location, String initiativeUrl, String recipient) {
+        String html = emailTemplateService.upcomingInitiativeReminder(name, initiativeName, date, location, initiativeUrl);
+        sendEmail(html, recipient, "Upcoming initiative reminder: " + initiativeName);
+    }
+
+    public void sendInitiativeCommitmentReminder(String name, String initiativeName, String contributionDetails, String contributionUrl, String conversationUrl, String recipient) {
+        String html = emailTemplateService.initiativeCommitmentReminder(name, initiativeName, contributionDetails, contributionUrl, conversationUrl);
+        sendEmail(html, recipient, "Commitment reminder: " + initiativeName);
+    }
+
+    public void sendInitiativeDetailsChanged(String name, String initiativeName, String initiativeUrl, String recipient) {
+        String html = emailTemplateService.initiativeDetailsChanged(name, initiativeName, initiativeUrl);
+        sendEmail(html, recipient, "Initiative details changed: " + initiativeName);
+    }
+
+    public void sendInitiativeCompleted(String name, String initiativeName, String initiativeUrl, String recipient) {
+        String html = emailTemplateService.initiativeCompleted(name, initiativeName, initiativeUrl);
+        sendEmail(html, recipient, "Initiative completed: " + initiativeName);
+    }
+
+    public void sendInitiativeCancelled(String name, String initiativeName, String exploreUrl, String recipient) {
+        String html = emailTemplateService.initiativeCancelled(name, initiativeName, exploreUrl);
+        sendEmail(html, recipient, "Initiative cancelled: " + initiativeName);
+    }
+
+    public void sendNewVolunteerApplication(String recipientName, String contributorName, String initiativeName, String applicationUrl, String recipient) {
+        String html = emailTemplateService.newVolunteerApplication(recipientName, contributorName, initiativeName, applicationUrl);
+        sendEmail(html, recipient, "New volunteer application: " + initiativeName);
+    }
+
+    public void sendNewServiceOffer(String recipientName, String contributorName, String initiativeName, String serviceName, String contributionUrl, String recipient) {
+        String html = emailTemplateService.newServiceOffer(recipientName, contributorName, initiativeName, serviceName, contributionUrl);
+        sendEmail(html, recipient, "New service offer: " + initiativeName);
+    }
+
+    public void sendNewItemContribution(String recipientName, String contributorName, String initiativeName, String itemName, String quantity, String contributionUrl, String recipient) {
+        String html = emailTemplateService.newItemContribution(recipientName, contributorName, initiativeName, itemName, quantity, contributionUrl);
+        sendEmail(html, recipient, "New item contribution: " + initiativeName);
+    }
+
+    public void sendCommitmentCancelledByContributor(String recipientName, String contributorName, String initiativeName, String contributionType, String dashboardUrl, String recipient) {
+        String html = emailTemplateService.commitmentCancelledByContributor(recipientName, contributorName, initiativeName, contributionType, dashboardUrl);
+        sendEmail(html, recipient, "Contributor commitment cancelled: " + initiativeName);
+    }
+
+    public void sendCommitmentUpdated(String recipientName, String contributorName, String initiativeName, String contributionType, String contributionUrl, String recipient) {
+        String html = emailTemplateService.commitmentUpdated(recipientName, contributorName, initiativeName, contributionType, contributionUrl);
+        sendEmail(html, recipient, "Contributor commitment updated: " + initiativeName);
+    }
+
+    public void sendInitiativeStartingSoon(String recipientName, String initiativeName, String startDate, String dashboardUrl, String recipient) {
+        String html = emailTemplateService.initiativeStartingSoon(recipientName, initiativeName, startDate, dashboardUrl);
+        sendEmail(html, recipient, "Your initiative is starting soon: " + initiativeName);
+    }
+
+    public void sendInitiativeEndingSoon(String recipientName, String initiativeName, String endDate, String dashboardUrl, String recipient) {
+        String html = emailTemplateService.initiativeEndingSoon(recipientName, initiativeName, endDate, dashboardUrl);
+        sendEmail(html, recipient, "Your initiative is ending soon: " + initiativeName);
+    }
+
+    public void sendInitiativeApprovedPaymentRequired(String recipientName, String initiativeName, String amount, String publishUrl, String recipient) {
+        String html = emailTemplateService.initiativeApprovedPaymentRequired(recipientName, initiativeName, amount, publishUrl);
+        sendEmail(html, recipient, "Your initiative was approved - payment required");
+    }
+
+    public void sendInitiativeApprovedFree(String recipientName, String initiativeName, String publishUrl, String recipient) {
+        String html = emailTemplateService.initiativeApprovedFree(recipientName, initiativeName, publishUrl);
+        sendEmail(html, recipient, "Your initiative was approved: " + initiativeName);
+    }
+
+    public void sendInitiativeRejected(String recipientName, String initiativeName, String rejectionReason, String editUrl, String recipient) {
+        String html = emailTemplateService.initiativeRejected(recipientName, initiativeName, rejectionReason, editUrl);
+        sendEmail(html, recipient, "Initiative not approved: " + initiativeName);
+    }
+
+    public void sendOnboardingPaymentConfirmed(String recipientName, String amount, String paymentReference, String verificationUrl, String recipient) {
+        String html = emailTemplateService.onboardingPaymentConfirmed(recipientName, amount, paymentReference, verificationUrl);
+        sendEmail(html, recipient, "Creator account payment confirmed");
+    }
+
+    public void sendOnboardingPaymentFailed(String recipientName, String amount, String paymentUrl, String recipient) {
+        String html = emailTemplateService.onboardingPaymentFailed(recipientName, amount, paymentUrl);
+        sendEmail(html, recipient, "Creator account payment failed");
+    }
+
+    public void sendFirstInitiativeLiveFree(String recipientName, String initiativeName, String initiativeUrl, String dashboardUrl, String recipient) {
+        String html = emailTemplateService.firstInitiativeLiveFree(recipientName, initiativeName, initiativeUrl, dashboardUrl);
+        sendEmail(html, recipient, "Your first initiative is live: " + initiativeName);
+    }
+
+    public void sendActivationPaymentConfirmed(String recipientName, String amount, String initiativeName, String paymentReference, String dashboardUrl, String initiativeUrl, String recipient) {
+        String html = emailTemplateService.activationPaymentConfirmed(recipientName, amount, initiativeName, paymentReference, dashboardUrl, initiativeUrl);
+        sendEmail(html, recipient, "Your initiative is live: " + initiativeName);
+    }
+
+    public void sendActivationPaymentFailed(String recipientName, String amount, String initiativeName, String publishUrl, String recipient) {
+        String html = emailTemplateService.activationPaymentFailed(recipientName, amount, initiativeName, publishUrl);
+        sendEmail(html, recipient, "Complete payment to publish: " + initiativeName);
+    }
+
     private void sendEmail (String html, String recipient, String subject){
         CreateEmailOptions params = CreateEmailOptions.builder()
                 .from("Givr Notification <no-reply@notifications.givr.ng>")
@@ -200,47 +357,6 @@ public class EmailService {
         return  data.getId();
     }
 
-    @Async
-    public  void addContactToSegment(String segmentId, String contactId) throws ResendException {
-        if(segmentId == null || contactId == null)
-            return;
-        AddContactToSegmentOptions options = AddContactToSegmentOptions.builder()
-                .segmentId(segmentId)
-                .id(contactId)
-                .build();
-        resend.contacts().segments().add(options);
-    }
-
-    @Async
-    public void broadcastToParticipants(String message, String segmentId, String organizationName) throws ResendException {
-        CreateBroadcastOptions options = CreateBroadcastOptions.builder()
-                .segmentId(segmentId)
-                .name(organizationName)
-                .from("Givr Notification <no-reply@notifications.givr.ng>")
-                .subject(String.format("%s notification", organizationName))
-                .text(message)
-                .build();
-
-        CreateBroadcastResponseSuccess data = resend.broadcasts().create(options);
-
-        SendBroadcastOptions params = SendBroadcastOptions.builder()
-                .scheduledAt("in 1 min")
-                .build();
-        resend.broadcasts().send(params, data.getId());
-    }
-
-    public void removeParticipantFromSegment(String email, String segmentId) throws ResendException {
-        RemoveContactFromSegmentOptions options = RemoveContactFromSegmentOptions.builder()
-                .email(email)
-                .segmentId(segmentId)
-                .build();
-
-        resend.contacts().segments().remove(options);
-    }
-
-    public void deleteSegment(String segmentId) throws ResendException {
-       resend.segments().remove(segmentId);
-    }
 
     public void sendProjectListingNotification(Project project, String volunteerFirstname, String recipient){
         String html = emailTemplateService.projectListCTA(project, volunteerFirstname);
@@ -258,6 +374,7 @@ public class EmailService {
 
         sendEmail(html, recipient, "Something I want you to be a part of 💙");
     }
+
     public void sendNotification(String firstname, String recipient){
         String html = emailTemplateService.sendNotification(firstname);
         sendEmail(html, recipient, emailSubject);

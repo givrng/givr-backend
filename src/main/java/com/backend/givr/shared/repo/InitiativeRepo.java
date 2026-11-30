@@ -27,8 +27,9 @@ public interface InitiativeRepo extends JpaRepository<Initiative, Long> {
     @Query("""
             SELECT p from Initiative p
             WHERE p.deadline < :today
+            AND p.status = :status
             """)
-    List<Initiative> findExpiredInitiatives(LocalDate today);
+    List<Initiative> findExpiredInitiatives(LocalDate today, ProjectStatus status);
 
     @Query("""
             SELECT p from Initiative p

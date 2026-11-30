@@ -148,7 +148,7 @@ public class IndividualService {
 
 
     public @Nullable DonationDto updateDonationStatus(@Valid DonationUpdateDto donationUpdateDto, String individualId) {
-       return projectMapper.toDonationDto(initiativeApplicationService.updateUpdateDonation(donationUpdateDto, individualId));
+       return projectMapper.toDonationDto(initiativeApplicationService.updateDonation(donationUpdateDto, individualId));
     }
 
     public @Nullable List<InitiativeItemDto> getInitiativeDonations(Long initiativeId, SecurityDetails details) {

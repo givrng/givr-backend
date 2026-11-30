@@ -6,20 +6,15 @@ import com.backend.givr.redis.RedisService;
 import com.backend.givr.shared.dtos.*;
 import com.backend.givr.shared.entity.Creator;
 import com.backend.givr.shared.entity.ProjectPaymentReceipt;
-import com.backend.givr.shared.entity.projects.Media;
-import com.backend.givr.shared.entity.projects.Resource;
-import com.backend.givr.shared.entity.projects.Initiative;
-import com.backend.givr.shared.entity.projects.InitiativeItem;
+import com.backend.givr.shared.entity.projects.*;
+import com.backend.givr.shared.enums.DonationStatus;
 import com.backend.givr.shared.enums.ProjectStatus;
 import com.backend.givr.shared.enums.ResourceKind;
 import com.backend.givr.shared.enums.ReviewStatus;
 import com.backend.givr.shared.exceptions.IllegalOperationException;
 import com.backend.givr.shared.interfaces.SecurityDetails;
 import com.backend.givr.shared.mapper.ProjectMapper;
-import com.backend.givr.shared.repo.InitiativeItemRepo;
-import com.backend.givr.shared.repo.MediaRepo;
-import com.backend.givr.shared.repo.ResourceRepo;
-import com.backend.givr.shared.repo.InitiativeRepo;
+import com.backend.givr.shared.repo.*;
 import com.backend.givr.volunteer.entity.Volunteer;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +33,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 
@@ -54,6 +48,7 @@ public class InitiativeService {
     private final ResourceRepo resourceRepo;
     private final InitiativeItemRepo itemRepo;
     private final RedisService redisService;
+    private final DonationRepo donationRepo;
     private final VerificationWorker verificationService;
 
     @Transactional
@@ -261,19 +256,22 @@ public class InitiativeService {
         return result.get();
     }
 
-//    @Scheduled(cron = "0 30 1 * * *", zone = "Africa/Lagos")
-//    @Transactional
-//    public void updateProjectStatusOnDeadline(){
-//        LocalDate today = LocalDate.now(ZoneId.of("Africa/Lagos"));
-//        List<Initiative> projects = repo.findExpiredInitiatives(today);
-//        List<Initiative> reviewableProjects = repo.findClosingInitiatives(today.plusDays(1));
-//        projects.forEach(project -> {
-//            if(project.shouldClose(today.atStartOfDay()))
-//                project.closeApplication();
-//        });
-//
-//        reviewableProjects.forEach(project -> project.setReviewable(true));
-//    }
+    @Scheduled(cron = "0 30 0 * * *", zone = "Africa/Lagos")
+    @Transactional
+    public void updateDonorsOfUpcomingDonation(){
+        LocalDate today = LocalDate.now(ZoneId.of("Africa/Lagos"));
+        List<Initiative> projects = repo.findExpiredInitiatives(today, ProjectStatus.OPEN);
+
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Africa/Lagos"));
+
+        projects.stream().filter(initiative-> initiative.shouldClose(now))
+                .flatMap(initiative -> initiative.getInitiativeItems().stream())
+                .forEach(item->{
+                    List<Donation> donations = donationRepo.findAllByItemAndStatus(item, DonationStatus.Promised_Accepted);
+                    projectServiceWorker.sendDonorNotification(donations).subscribe();
+                });
+
+    }
 
     public Initiative findInitiativeById(Long projectId) {
         return repo.findById(projectId).orElseThrow(()->new EntityNotFoundException("Initiative does not exist"));

@@ -1,8 +1,9 @@
 package com.backend.givr.organization.security;
 
-import com.backend.givr.shared.entity.projects.Initiative;
+import com.backend.givr.shared.entity.projects.Donation;
 import com.backend.givr.organization.repo.ProjectRepo;
 import com.backend.givr.shared.email.EmailService;
+import com.backend.givr.shared.entity.projects.InitiativeItem;
 import com.backend.givr.shared.entity.projects.Project;
 import com.backend.givr.shared.mapper.ProjectMapper;
 import com.backend.givr.shared.repo.InitiativeRepo;
@@ -25,8 +26,13 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 
 @Service
 @Slf4j
@@ -95,36 +101,54 @@ public class ProjectServiceWorker {
 
     @Transactional
     private void saveUrl(Project baseProject, String secureUrl, String shareableLink){
-        if(baseProject instanceof Initiative initiative){
-            Initiative i = initiativeRepo.findById(initiative.getProjectId()).orElseThrow();
+            Project i = repo.findById(baseProject.getProjectId()).orElseThrow();
             i.setProjectCardUrl(secureUrl);
             i.setShareableLink(shareableLink);
-        } else {
-            Project p = repo.findById(baseProject.getProjectId()).orElseThrow();
-            p.setProjectCardUrl(secureUrl);
-            p.setShareableLink(shareableLink);
-        }
-
     }
 
-    public Mono<Void> sendProjectListing(Project project) {
-        List<Volunteer> volunteers =
-                volunteerService.findAllByLocationState(project.getLocation().getState());
+    private Mono<Void> sendDonationNotification(
+            Map<Volunteer, InitiativeItem> donorDonated
+    ) {
+        return Flux.fromIterable(donorDonated.entrySet())
+                .delayElements(Duration.ofMillis(200))
+                .concatMap(entry -> {
+                    Volunteer volunteer = entry.getKey();
+                    InitiativeItem item = entry.getValue();
+
+                    return Mono.fromRunnable(() ->
+                                    emailService.sendInitiativeCommitmentReminder(
+                                            volunteer.getFirstname(),
+                                            item.getInitiative().getTitle(),
+                                            item.getResource().getName(),
+                                            "",
+                                            "",
+                                            volunteer.getEmail()
+                                    )
+                            )
+                            .subscribeOn(Schedulers.boundedElastic())
+                            .doOnSuccess(v ->
+                                    log.info("Donation notification sent to {}", volunteer.getEmail()))
+                            .onErrorResume(ex -> {
+                                log.error("Failed to notify donor of their donation {}: {}",
+                                        volunteer.getEmail(), ex.getMessage());
+                                return Mono.empty();
+                            });
+                })
+                .then();
+    }
+
+    public Mono<Void> genericBatchSend(List<Volunteer> volunteers, BiConsumer<String, String> action){
 
         return Flux.fromIterable(volunteers)
                 .delayElements(Duration.ofMillis(200))           // rate-limit dispatch
                 .concatMap(volunteer ->                          // sequential, no overload
-                        Mono.fromCallable(() -> {
-                                    emailService.sendProjectListingNotification(
-                                            project,
-                                            volunteer.getFirstname(),
-                                            volunteer.getEmail()
-                                    );
-                                    return volunteer;
+                        Mono.fromRunnable(()->{
+                                action.accept(volunteer.getFirstname(), volunteer.getEmail());
                                 })
+                                .then()
                                 .subscribeOn(Schedulers.boundedElastic())    // offload blocking I/O
                                 .doOnSuccess(v ->
-                                        log.info("Email sent to {}", v.getEmail()))
+                                        log.info("Email sent to {}", volunteer.getEmail()))
                                 .onErrorResume(ex -> {
                                     log.error("Failed to notify volunteer {}: {}",
                                             volunteer.getEmail(), ex.getMessage());
@@ -132,5 +156,54 @@ public class ProjectServiceWorker {
                                 })
                 )
                 .then();
+
+    }
+
+    public Mono<Void> sendInitiativeUpcomingReminder(Project project){
+        List<Volunteer> volunteers =
+                volunteerService.findAllByLocationState(project.getLocation().getState());
+        return genericBatchSend(volunteers, (firstname, email)->
+                emailService.sendUpcomingInitiativeReminder(firstname, project.getTitle(),
+                        project.getStartDate().format(DateTimeFormatter.ISO_LOCAL_DATE),
+                        String.format("%s, %s", project.getAddress(), project.getLocation().getState()), "", email));
+    }
+
+    public Mono<Void> sendProjectListing(Project project) {
+
+        List<Volunteer> volunteers =
+                volunteerService.findAllByLocationState(project.getLocation().getState());
+
+        return genericBatchSend(volunteers, (firstname, email)->
+                emailService.sendProjectListingNotification(project, firstname, email));
+
+//        return Flux.fromIterable(volunteers)
+//                .delayElements(Duration.ofMillis(200))           // rate-limit dispatch
+//                .concatMap(volunteer ->                          // sequential, no overload
+//                        Mono.fromCallable(() -> {
+//                                    emailService.sendProjectListingNotification(
+//                                            project,
+//                                            volunteer.getFirstname(),
+//                                            volunteer.getEmail()
+//                                    );
+//                                    return volunteer;
+//                                })
+//                                .subscribeOn(Schedulers.boundedElastic())    // offload blocking I/O
+//                                .doOnSuccess(v ->
+//                                        log.info("Email sent to {}", v.getEmail()))
+//                                .onErrorResume(ex -> {
+//                                    log.error("Failed to notify volunteer {}: {}",
+//                                            volunteer.getEmail(), ex.getMessage());
+//                                    return Mono.empty();                     // skip and continue
+//                                })
+//                )
+//                .then();
+    }
+
+    public Mono<Void> sendDonorNotification( List<Donation> donations) {
+        Map<Volunteer, InitiativeItem> donorDonated = new HashMap<>();
+        donations.forEach(donation -> {
+            donorDonated.putIfAbsent(donation.getDonor(), donation.getItem());
+        });
+        return sendDonationNotification(donorDonated);
     }
 }

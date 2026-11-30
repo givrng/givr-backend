@@ -93,7 +93,7 @@ public class PaymentService {
             var session = volunteerVerificationSessionService.getVerificationSessionByVolunteer(volunteer);
             createGivrTransaction(payment, TransactionType.VOLUNTEER_PAYMENT);
 
-            session.ifPresent(verificationWorker::verifyVolunteer);
+            session.ifPresent(s-> verificationWorker.verifyVolunteer(s, payment));
         } else if (transactionRef.startsWith("Project")) {
             Project project = (Project) Hibernate.unproxy(payment.getProject());
 
@@ -138,5 +138,8 @@ public class PaymentService {
         receipt.setStatus(verificationPayment.getStatus());
         initiative.setCreationReceipt(projectPaymentRepo.save(receipt));
         initiativeService.publishProject(initiative, initiative.getCreator());
+
+        emailService.sendActivationPaymentConfirmed(verificationPayment.getVolunteer().getFirstname(), verificationPayment.getAmount().toPlainString(),
+                initiative.getTitle(), verificationPayment.getTransactionRef(), "", "", verificationPayment.getVolunteer().getEmail());
     }
 }

@@ -11,6 +11,8 @@ import org.thymeleaf.spring6.SpringTemplateEngine;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Service
 @RequiredArgsConstructor
@@ -18,6 +20,12 @@ public class ThymeleafTemplateService {
     private final SpringTemplateEngine engine;
     @Value("${client.app.baseUrl}")
     private String clientBaseUrl;
+    @Value("${client.app.logoUrl:}")
+    private String logoUrl;
+    @Value("${client.app.supportUrl:}")
+    private String supportUrl;
+    @Value("${client.app.preferencesUrl:}")
+    private String preferencesUrl;
 
     public String otpEmail(String otp, Duration duration){
         Context context = new Context();
@@ -190,6 +198,324 @@ public class ThymeleafTemplateService {
         context.setVariable("action", action);
         return engine.process("email/projectReviewUpdate", context);
 
+    }
+
+    // Initiative
+    public String initiativeApplicationSubmitted(String name, String initiativeName) {
+        return initiativeApplicationSubmitted(name, initiativeName,
+                LocalDateTime.now(ZoneId.of("Africa/Lagos")).toString(), clientBaseUrl);
+    }
+
+    public String initiativeApplicationSubmitted(String name, String initiativeName, String submittedDate, String applicationUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("submittedDate", submittedDate);
+        context.setVariable("applicationUrl", applicationUrl);
+        return renderInitiative("contributor-01-application-submitted", context);
+    }
+
+    public String initiativeApplicationAccepted(String name, String initiativeName, LocalDate startDate) {
+        return initiativeApplicationAccepted(name, initiativeName, startDate, clientBaseUrl);
+    }
+
+    public String initiativeApplicationAccepted(String name, String initiativeName, LocalDate startDate, String initiativeUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("startDate", startDate);
+        context.setVariable("initiativeUrl", initiativeUrl);
+        return renderInitiative("contributor-02-application-accepted", context);
+    }
+
+    public String initiativeApplicationRejected(String name, String initiativeName) {
+        return initiativeApplicationRejected(name, initiativeName, clientBaseUrl);
+    }
+
+    public String initiativeApplicationRejected(String name, String initiativeName, String exploreUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("exploreUrl", exploreUrl);
+        return renderInitiative("contributor-03-application-rejected", context);
+    }
+
+    public String initiativeServiceSubmission(String name, String initiativeName, String serviceName) {
+        return initiativeServiceSubmission(name, initiativeName, serviceName, clientBaseUrl);
+    }
+
+    public String initiativeServiceSubmission(String name, String initiativeName, String serviceName, String contributionUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("serviceName", serviceName);
+        context.setVariable("contributionUrl", contributionUrl);
+        return renderInitiative("contributor-04-service-submitted", context);
+    }
+
+    public String initiativeServiceAccepted(String name, String initiativeName, String serviceName, String initiativeUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("serviceName", serviceName);
+        context.setVariable("initiativeUrl", initiativeUrl);
+        return renderInitiative("contributor-05-service-accepted", context);
+    }
+
+    public String initiativeServiceRejected(String name, String initiativeName, String serviceName, String exploreUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("serviceName", serviceName);
+        context.setVariable("exploreUrl", exploreUrl);
+        return renderInitiative("contributor-06-service-rejected", context);
+    }
+
+    public String initiativeItemSubmission(String name, String initiativeName, String itemName, String quantity, String contributionUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("itemName", itemName);
+        context.setVariable("quantity", quantity);
+        context.setVariable("contributionUrl", contributionUrl);
+        return renderInitiative("contributor-07-item-submitted", context);
+    }
+
+    public String initiativeItemAccepted(String name, String initiativeName, String itemName, String quantity, String initiativeUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("itemName", itemName);
+        context.setVariable("quantity", quantity);
+        context.setVariable("initiativeUrl", initiativeUrl);
+        return renderInitiative("contributor-08-item-accepted", context);
+    }
+
+    public String initiativeItemRejected(String name, String initiativeName, String itemName, String quantity, String exploreUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("itemName", itemName);
+        context.setVariable("quantity", quantity);
+        context.setVariable("exploreUrl", exploreUrl);
+        return renderInitiative("contributor-09-item-rejected", context);
+    }
+
+    public String initiativeContributionStatusUpdated(String name, String initiativeName, String contributionType, String newStatus, String contributionUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("contributionType", contributionType);
+        context.setVariable("newStatus", newStatus);
+        context.setVariable("contributionUrl", contributionUrl);
+        return renderInitiative("contributor-10-contribution-status-updated", context);
+    }
+
+    public String initiativeContributionConfirmed(String name, String initiativeName, String contributionName, String completionStatus, String initiativeUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("contributionName", contributionName);
+        context.setVariable("completionStatus", completionStatus);
+        context.setVariable("initiativeUrl", initiativeUrl);
+        return renderInitiative("contributor-11-contribution-confirmed", context);
+    }
+
+    public String upcomingInitiativeReminder(String name, String initiativeName, String date, String location, String initiativeUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("date", date);
+        context.setVariable("location", location);
+        context.setVariable("initiativeUrl", initiativeUrl);
+        return renderInitiative("contributor-12-upcoming-initiative-reminder", context);
+    }
+
+    public String initiativeCommitmentReminder(String name, String initiativeName, String contributionDetails, String contributionUrl, String conversationUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("contributionDetails", contributionDetails);
+        context.setVariable("contributionUrl", contributionUrl);
+        context.setVariable("conversationUrl", conversationUrl);
+        return renderInitiative("contributor-13-commitment-reminder", context);
+    }
+
+    public String initiativeDetailsChanged(String name, String initiativeName, String initiativeUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("initiativeUrl", initiativeUrl);
+        return renderInitiative("contributor-14-initiative-details-changed", context);
+    }
+
+    public String initiativeCompleted(String name, String initiativeName, String initiativeUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("initiativeUrl", initiativeUrl);
+        return renderInitiative("contributor-15-initiative-completed", context);
+    }
+
+    public String initiativeCancelled(String name, String initiativeName, String exploreUrl) {
+        Context context = initiativeContext();
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("recipientName", name);
+        context.setVariable("exploreUrl", exploreUrl);
+        return renderInitiative("contributor-16-initiative-cancelled", context);
+    }
+
+    public String newVolunteerApplication(String recipientName, String contributorName, String initiativeName, String applicationUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("contributorName", contributorName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("applicationUrl", applicationUrl);
+        return renderInitiative("creator-01-new-volunteer-application", context);
+    }
+
+    public String newServiceOffer(String recipientName, String contributorName, String initiativeName, String serviceName, String contributionUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("contributorName", contributorName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("serviceName", serviceName);
+        context.setVariable("contributionUrl", contributionUrl);
+        return renderInitiative("creator-02-new-service-offer", context);
+    }
+
+    public String newItemContribution(String recipientName, String contributorName, String initiativeName, String itemName, String quantity, String contributionUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("contributorName", contributorName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("itemName", itemName);
+        context.setVariable("quantity", quantity);
+        context.setVariable("contributionUrl", contributionUrl);
+        return renderInitiative("creator-03-new-item-contribution", context);
+    }
+
+    public String commitmentCancelledByContributor(String recipientName, String contributorName, String initiativeName, String contributionType, String dashboardUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("contributorName", contributorName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("contributionType", contributionType);
+        context.setVariable("dashboardUrl", dashboardUrl);
+        return renderInitiative("creator-04-commitment-cancelled", context);
+    }
+
+    public String commitmentUpdated(String recipientName, String contributorName, String initiativeName, String contributionType, String contributionUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("contributorName", contributorName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("contributionType", contributionType);
+        context.setVariable("contributionUrl", contributionUrl);
+        return renderInitiative("creator-05-commitment-updated", context);
+    }
+
+    public String initiativeStartingSoon(String recipientName, String initiativeName, String startDate, String dashboardUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("startDate", startDate);
+        context.setVariable("dashboardUrl", dashboardUrl);
+        return renderInitiative("creator-06-initiative-starting-soon", context);
+    }
+
+    public String initiativeEndingSoon(String recipientName, String initiativeName, String endDate, String dashboardUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("endDate", endDate);
+        context.setVariable("dashboardUrl", dashboardUrl);
+        return renderInitiative("creator-07-initiative-ending-soon", context);
+    }
+
+    public String initiativeApprovedPaymentRequired(String recipientName, String initiativeName, String amount, String publishUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("amount", amount);
+        context.setVariable("publishUrl", publishUrl);
+        return renderInitiative("creator-08-initiative-approved-payment-required", context);
+    }
+
+    public String initiativeApprovedFree(String recipientName, String initiativeName, String publishUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("publishUrl", publishUrl);
+        return renderInitiative("creator-08b-initiative-approved-free", context);
+    }
+
+    public String initiativeRejected(String recipientName, String initiativeName, String rejectionReason, String editUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("rejectionReason", rejectionReason);
+        context.setVariable("editUrl", editUrl);
+        return renderInitiative("creator-09-initiative-rejected", context);
+    }
+
+    public String onboardingPaymentConfirmed(String recipientName, String amount, String paymentReference, String verificationUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("amount", amount);
+        context.setVariable("paymentReference", paymentReference);
+        context.setVariable("verificationUrl", verificationUrl);
+        return renderInitiative("email-01-onboarding-payment-confirmation", context);
+    }
+
+    public String onboardingPaymentFailed(String recipientName, String amount, String paymentUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("amount", amount);
+        context.setVariable("paymentUrl", paymentUrl);
+        return renderInitiative("email-01b-onboarding-payment-failed", context);
+    }
+
+    public String firstInitiativeLiveFree(String recipientName, String initiativeName, String initiativeUrl, String dashboardUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("initiativeUrl", initiativeUrl);
+        context.setVariable("dashboardUrl", dashboardUrl);
+        return renderInitiative("email-02-first-initiative-live-free", context);
+    }
+
+    public String activationPaymentConfirmed(String recipientName, String amount, String initiativeName, String paymentReference, String dashboardUrl, String initiativeUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("amount", amount);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("paymentReference", paymentReference);
+        context.setVariable("dashboardUrl", dashboardUrl);
+        context.setVariable("initiativeUrl", initiativeUrl);
+        return renderInitiative("email-03-activation-payment-confirmation", context);
+    }
+
+    public String activationPaymentFailed(String recipientName, String amount, String initiativeName, String publishUrl) {
+        Context context = initiativeContext();
+        context.setVariable("recipientName", recipientName);
+        context.setVariable("amount", amount);
+        context.setVariable("initiativeName", initiativeName);
+        context.setVariable("publishUrl", publishUrl);
+        return renderInitiative("email-04-activation-payment-failed", context);
+    }
+
+    private Context initiativeContext() {
+        Context context = new Context();
+        context.setVariable("appUrl", clientBaseUrl);
+        context.setVariable("logoUrl", logoUrl);
+        context.setVariable("supportUrl", supportUrl);
+        context.setVariable("preferencesUrl", preferencesUrl);
+        return context;
+    }
+
+    private String renderInitiative(String templateName, Context context) {
+        return engine.process("email/initiative/" + templateName, context);
     }
 }
 

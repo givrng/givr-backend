@@ -186,7 +186,12 @@ public class ParticipationService {
                 .sequential()
                 .delayElements(Duration.ofMillis(200))
                 .doOnNext(p->{
-                    emailService.sendParticipationUpdate(p.getVolunteer(), project, ParticipationStatus.COMPLETED);
+                    if(project instanceof Initiative initiative)
+                        emailService.sendInitiativeCompleted(p.getVolunteer().getFirstname(), project.getTitle(), "", p.getVolunteer().getEmail());
+                    else
+                        emailService.sendParticipationUpdate(p.getVolunteer(), project, ParticipationStatus.COMPLETED);
+
+
                 }).doOnError(err->{
                     log.error("An error occurred while updating participation status {}", err.getLocalizedMessage());
                 })

@@ -222,8 +222,11 @@ public class ProjectService {
         List<Project> projects = repo.findExpiredProjects(today);
         List<Project> reviewableProjects = repo.findClosingProjects(today.plusDays(1));
         projects.forEach(project -> {
-            if(project.shouldClose(today.atStartOfDay()))
+            if(project.shouldClose(today.atStartOfDay())) {
                 project.closeApplication();
+                if(project instanceof Initiative)
+                    worker.sendInitiativeUpcomingReminder(project).subscribe();
+            }
         });
 
         reviewableProjects.forEach(project -> project.setReviewable(true));

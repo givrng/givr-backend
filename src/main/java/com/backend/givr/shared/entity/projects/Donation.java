@@ -26,10 +26,10 @@ import org.hibernate.annotations.SQLUpdate;
     )
 """)
 public class Donation extends BaseEntity {
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     private Volunteer donor;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     private InitiativeItem item;
 
     private Integer quantity;

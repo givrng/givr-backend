@@ -6,6 +6,7 @@ import com.backend.givr.organization.entity.Organization;
 import com.backend.givr.organization.entity.VerificationPayment;
 import com.backend.givr.organization.repo.VerificationPaymentRepo;
 import com.backend.givr.shared.dtos.PublishProjectDto;
+import com.backend.givr.shared.email.EmailService;
 import com.backend.givr.shared.entity.Creator;
 import com.backend.givr.shared.entity.OrganizationVerificationSession;
 import com.backend.givr.shared.entity.ProjectPaymentReceipt;
@@ -48,6 +49,7 @@ public class VerificationWorker {
     private final PaystackClient merchant;
     private final VerificationFeeProperties verificationFee;
     private final ProjectPaymentReceiptRepo projectPaymentReceiptRepo;
+    private final EmailService emailService;
 
     private final Logger logger = LoggerFactory.getLogger(VerificationWorker.class);
 //
@@ -76,14 +78,20 @@ public class VerificationWorker {
             maxAttempts = 3,
             backoff = @Backoff(delay = 2000)
     )
-    public void verifyVolunteer(VolunteerVerificationSession verificationSession) {
+    public void verifyVolunteer(VolunteerVerificationSession verificationSession, VerificationPayment payment) {
         try{
             verificationClient.verifyVolunteer(verificationSession);
-        } catch (JsonProcessingException e) {
-            logger.error("Volunteer verification for {} failed because of {}", verificationSession.getVerificationSessionId(), e.getLocalizedMessage());
-        }finally {
             volunteerRepo.save(verificationSession.getVolunteer());
             volunteerVerificationSessionRepo.save(verificationSession);
+
+            try{
+                emailService.sendOnboardingPaymentConfirmed(verificationSession.getFirstname(),
+                        payment.getAmount().toPlainString(), payment.getTransactionRef(), "", verificationSession.getVolunteer().getEmail());
+            }catch (RuntimeException e){
+                log.error("Failed to send onboarding notification because {}", e.getLocalizedMessage());
+            }
+        } catch (JsonProcessingException e) {
+            logger.error("Volunteer verification for {} failed because of {}", verificationSession.getVerificationSessionId(), e.getLocalizedMessage());
         }
     }
 

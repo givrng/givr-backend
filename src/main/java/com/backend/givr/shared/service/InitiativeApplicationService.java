@@ -4,16 +4,14 @@ import com.backend.givr.shared.dtos.DonationUpdateDto;
 import com.backend.givr.shared.dtos.InitiativeApplicationForm;
 import com.backend.givr.shared.dtos.InitiativeResourceDto;
 import com.backend.givr.shared.dtos.VolunteerApplicationDto;
+import com.backend.givr.shared.email.EmailService;
 import com.backend.givr.shared.entity.Creator;
 import com.backend.givr.shared.entity.InitiativeApplication;
 import com.backend.givr.shared.entity.ProjectApplication;
 import com.backend.givr.shared.entity.projects.Donation;
 import com.backend.givr.shared.entity.projects.Initiative;
 import com.backend.givr.shared.entity.projects.InitiativeItem;
-import com.backend.givr.shared.enums.ApplicationStatus;
-import com.backend.givr.shared.enums.DonationStatus;
-import com.backend.givr.shared.enums.ProjectStatus;
-import com.backend.givr.shared.enums.VerificationStatus;
+import com.backend.givr.shared.enums.*;
 import com.backend.givr.shared.exceptions.IllegalOperationException;
 import com.backend.givr.shared.repo.DonationRepo;
 import com.backend.givr.shared.repo.InitiativeApplicationRepo;
@@ -21,6 +19,7 @@ import com.backend.givr.volunteer.entity.Volunteer;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PagedModel;
 import org.springframework.stereotype.Service;
@@ -29,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class InitiativeApplicationService {
@@ -38,6 +38,7 @@ public class InitiativeApplicationService {
     private final InitiativeApplicationRepo repo;
     private final DonationRepo donationRepo;
     private final EntityManager manager;
+    private final EmailService emailService;
 
     @Transactional
     public InitiativeApplication apply(Volunteer volunteer, InitiativeApplicationForm applicationForm){
@@ -77,7 +78,7 @@ public class InitiativeApplicationService {
             }
         }
 
-        var projectApplication = applicationService.apply(volunteer, applicationForm, volunteer.getEmail());
+        var projectApplication = applicationService.apply(volunteer, applicationForm, volunteer.getEmail(), ProjectType.Individual);
         application.setProjectApplication(projectApplication);
         return repo.save(application);
     }
@@ -100,19 +101,22 @@ public class InitiativeApplicationService {
         ProjectApplication projectApplication = manager.getReference(ProjectApplication.class, applicationId );
         InitiativeApplication application = repo.findByProjectApplication(projectApplication)
                 .orElseThrow(()-> new EntityNotFoundException("Initiative application does not exist"));
-        applicationService.changeApplicationStatus(application.getProjectApplication(), status);
+        applicationService.changeApplicationStatus(application.getProjectApplication(), status, ProjectType.Individual);
     }
 
     /*
     * Rules for donation need to be defined*/
     @Transactional
-    public Donation updateUpdateDonation(DonationUpdateDto donationUpdateDto, String individualId){
+    public Donation updateDonation(DonationUpdateDto donationUpdateDto, String individualId){
         String donationId = donationUpdateDto.donationId();
         DonationStatus status = donationUpdateDto.status();
         Creator creator = creatorService.getCreatorByIndividualId(individualId);
+
         Donation donation = donationRepo.findByIdAndItemInitiativeCreator(donationId, creator)
                 .orElseThrow(()-> new EntityNotFoundException(String.format("Donation with an id %s does not exist", donationId)));
+        Volunteer volunteer = donation.getDonor();
 
+        String statusName;
         List<ProjectStatus> updateRestrictedDonationUpdates = List.of(ProjectStatus.DRAFT, ProjectStatus.CLOSE, ProjectStatus.COMPLETED);
         if(updateRestrictedDonationUpdates.contains(donation.getItem().getInitiative().getStatus()))
             throw new IllegalOperationException("Donations can only be updated for OPEN and ONGOING projects ");
@@ -123,7 +127,15 @@ public class InitiativeApplicationService {
                     throw new IllegalOperationException("Illegal operation, cannot accept a donation that is not pending acceptance");
                 donation.setStatus(status);
                 donation.increateTotalDonated();
+                statusName = "Promise accepted";
                 // notify donor of promise acceptance
+                try{
+                    emailService.sendInitiativeContributionStatusUpdated(volunteer.getFirstname(),
+                            donation.getItem().getInitiative().getTitle(), donation.getItem().getResource().getName(), statusName, "",
+                            volunteer.getEmail());
+                } catch (RuntimeException e) {
+                    log.error("Failed to notify user of accepted promise because {}", e.getLocalizedMessage());
+                }
             }
 
             case Promise_Fulfilled -> {
@@ -131,17 +143,33 @@ public class InitiativeApplicationService {
                     throw new IllegalOperationException("Illegal operation, donation must be accepted first before marking as fulfilled");
 
                 donation.setStatus(status);
+                statusName = "promise fulfilled";
                 // Notify user of donation
+                try{
+                    emailService.sendInitiativeContributionConfirmed(volunteer.getFirstname(),
+                            donation.getItem().getInitiative().getTitle(), donation.getItem().getResource().getName(), statusName, "",
+                            volunteer.getEmail());
+                }catch (RuntimeException e){
+                    log.error("Failed to notify user of promise fulfilled because {}", e.getLocalizedMessage());
+                }
             }
 
             case Promise_Rejected -> {
                 if(donation.getStatus().equals(DonationStatus.Promise_Fulfilled))
                     throw new IllegalOperationException("Illegal operation, cannot reject an already fulfilled donation");
 
+                statusName = "promise rejected";
                 if(donation.getStatus().equals(DonationStatus.Promised_Accepted))
                     donation.reduceTotalDonated();
                 donation.setStatus(status);
                 // Notify donor of promise rejection
+                try{
+                    emailService.sendInitiativeContributionStatusUpdated(volunteer.getFirstname(),
+                            donation.getItem().getInitiative().getTitle(), donation.getItem().getResource().getName(), statusName, "",
+                            volunteer.getEmail());
+                }catch (RuntimeException e){
+                    log.error("Failed to notify user of rejected promise because {}", e.getLocalizedMessage());
+                }
             }
 
             case null, default -> throw new IllegalOperationException(String.format("Updating donation to %s is not permitted", status));

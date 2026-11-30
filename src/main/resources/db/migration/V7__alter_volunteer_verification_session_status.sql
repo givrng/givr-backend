@@ -1,15 +1,15 @@
 
 alter table volunteer_verification_session add column status_1 VARCHAR(20);
 update volunteer_verification_session
-set status_1 = case status
+set review_status_1 = case review_status
     when 0 then 'Approved'
     when 1 then 'Rejected'
     when 2 then 'Pending'
 end;
 
 alter table volunteer_verification_session add constraint review_status_check check
-(status_1 in ('Approved', 'Rejected', 'Pending'));
+(review_status_1 in ('Approved', 'Rejected', 'Pending'));
 
-alter table volunteer_verification_session drop column status;
+alter table volunteer_verification_session drop column review_status;
 
-alter table volunteer_verification_session RENAME column status_1 to status;
+alter table volunteer_verification_session RENAME column review_status to status;

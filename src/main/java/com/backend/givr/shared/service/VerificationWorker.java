@@ -80,10 +80,7 @@ public class VerificationWorker {
     )
     public void verifyVolunteer(VolunteerVerificationSession verificationSession, VerificationPayment payment) {
         try{
-            verificationClient.verifyVolunteer(verificationSession);
-            volunteerRepo.save(verificationSession.getVolunteer());
-            volunteerVerificationSessionRepo.save(verificationSession);
-
+            verifyVolunteer(verificationSession);
             try{
                 emailService.sendOnboardingPaymentConfirmed(verificationSession.getFirstname(),
                         payment.getAmount().toPlainString(), payment.getTransactionRef(), "", verificationSession.getVolunteer().getEmail());
@@ -92,7 +89,17 @@ public class VerificationWorker {
             }
         } catch (JsonProcessingException e) {
             logger.error("Volunteer verification for {} failed because of {}", verificationSession.getVerificationSessionId(), e.getLocalizedMessage());
+
+        } catch (RuntimeException e) {
+            emailService.sendVerificationStatusUpdate(verificationSession.getFirstname(), verificationSession.getVolunteer().getEmail(),
+                    verificationSession.getReviewStatus(), verificationSession.getReview());
         }
+    }
+
+    public void verifyVolunteer(VolunteerVerificationSession verificationSession) throws JsonProcessingException {
+        verificationClient.verifyVolunteer(verificationSession);
+        volunteerRepo.save(verificationSession.getVolunteer());
+        volunteerVerificationSessionRepo.save(verificationSession);
     }
 
     @Transactional

@@ -123,6 +123,7 @@ public class AdminController {
         service.retryAutomaticVerification(sessionId);
         return ResponseEntity.ok().build();
     }
+
     @GetMapping("/certificate/pending")
     public ResponseEntity<PagedModel<ParticipationDto>> getParticipantsAwaitingCertificate(
             @RequestParam(name = "page", defaultValue = "0") int pageNum, @RequestParam(name = "size", defaultValue = "30") int pageSize

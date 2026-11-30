@@ -28,12 +28,16 @@ import com.backend.givr.shared.otp.OTPService;
 import com.backend.givr.shared.service.InitiativeService;
 import com.backend.givr.shared.service.VerificationService;
 import com.backend.givr.shared.service.VerificationWorker;
+import com.backend.givr.volunteer.entity.Volunteer;
 import com.backend.givr.volunteer.entity.VolunteerVerificationSession;
+import com.backend.givr.volunteer.service.VolunteerService;
 import com.backend.givr.volunteer.service.VolunteerVerificationSessionService;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.constraints.Email;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -49,6 +53,7 @@ import java.util.Objects;
 
 import static com.backend.givr.shared.enums.ReviewStatus.Approved;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminService {
@@ -69,6 +74,7 @@ public class AdminService {
     private final VerificationService verificationService;
     private final VerificationWorker verificationWorker;
     private final InitiativeService initiativeService;
+    private final VolunteerService volunteerService;
     private final VolunteerVerificationSessionService volunteerVerificationSessionService;
 
     @Async
@@ -119,6 +125,7 @@ public class AdminService {
         String email;
         Review review;
         if(reviewDto.type().equals(SessionType.Organization)){
+            log.info("Admin {} reviewed user account with session {}", admin.getUsername(), reviewDto.sessionId());
             OrganizationVerificationSession session = manager.getReference(OrganizationVerificationSession.class, reviewDto.sessionId());
             Organization organization = session.getOrganization();
             email = organizationService.getOrganizationEmail(organization);
@@ -178,7 +185,16 @@ public class AdminService {
     private Review createVolunteerReview(VolunteerVerificationSession session, ReviewDto reviewDto, Admin admin){
         Review review = new Review(reviewDto.reason(), reviewDto.isApproved(), admin, session);
         session.setReview(reviewDto.reason());
-        session.setReviewStatus(review.getStatus());
+
+        try{
+            if(reviewDto.isApproved())
+                verificationWorker.verifyVolunteer(session);
+
+            emailService.sendVerificationStatusUpdate(session.getFirstname(), session.getVolunteer().getEmail(),
+                    session.getReviewStatus(), session.getReview());
+        } catch (JsonProcessingException | RuntimeException e) {
+            log.error("Verification failed because {}", e.getLocalizedMessage());
+        }
         return review;
     }
 

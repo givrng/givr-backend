@@ -140,7 +140,8 @@ public class QoreIdClient implements VerificationClient {
             authenticate();
 
         // session.getIdType() == IDType.VOTER_CARD? Map.of("idNumber", session.getIdNumber(), "firstname", session.getFirstname(),"lastname", session.getLastname(), "middlename", session.getMiddleName()==null?"":session.getMiddleName(), "dateOfBirth", session.getDateOfBirth()):
-        Map<String, Object> payload = Map.of( "firstname", session.getFirstname(),"lastname", session.getLastname(), "middlename", session.getMiddleName()==null?"":session.getMiddleName());
+        Map<String, Object> payload = Map.of( "firstname", session.getFirstname(),"lastname", session.getLastname(),
+                "middlename", session.getMiddleName()==null?"":session.getMiddleName());
 
         try{
             var response = fetch(HttpMethod.POST, path, payload, String.class);

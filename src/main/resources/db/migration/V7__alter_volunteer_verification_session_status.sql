@@ -1,5 +1,5 @@
 
-alter table volunteer_verification_session add column status_1 VARCHAR;
+alter table volunteer_verification_session add column status_1 VARCHAR(20);
 update volunteer_verification_session
 set status_1 = case status
     when 0 then 'Approved'

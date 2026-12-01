@@ -139,7 +139,8 @@ public class PaymentService {
         initiative.setCreationReceipt(projectPaymentRepo.save(receipt));
         initiativeService.publishProject(initiative, initiative.getCreator());
 
-        emailService.sendActivationPaymentConfirmed(verificationPayment.getVolunteer().getFirstname(), verificationPayment.getAmount().toPlainString(),
-                initiative.getTitle(), verificationPayment.getTransactionRef(), "", "", verificationPayment.getVolunteer().getEmail());
+        Volunteer volunteer = initiative.getCreator().getIndividual();
+        emailService.sendActivationPaymentConfirmed(initiative.getOrganizerName(), verificationPayment.getAmount().toPlainString(),
+                initiative.getTitle(), verificationPayment.getTransactionRef(), "", "", volunteer.getEmail());
     }
 }

@@ -57,6 +57,11 @@ public class IndividualController {
         return ResponseEntity.ok(service.getInitiatives(status, pageNum, pageSize, details.getId()));
     }
 
+    @GetMapping("/initiative/{initiativeId}/resources")
+    public ResponseEntity<InitiativeResourceResponseDto> getInitiativeResources(@PathVariable("initiativeId") Long initiativeId, @AuthenticationPrincipal SecurityDetails details){
+        return ResponseEntity.ok(initiativeService.getInitiativeResources(initiativeId, details));
+    }
+
     @GetMapping("/donations")
     public ResponseEntity<PagedModel<DonationDto>> getIndividualDonations(@AuthenticationPrincipal SecurityDetails details,
                                                                           @RequestParam(name = "pageNum", defaultValue = "0") int pageNum,

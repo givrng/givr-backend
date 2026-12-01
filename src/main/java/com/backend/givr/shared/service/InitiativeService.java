@@ -142,6 +142,10 @@ public class InitiativeService {
         return repo.findByProjectIdAndStatusNot(initiativeId, status).orElseThrow(()->new EntityNotFoundException("Initiative does not exist"));
     }
 
+    public Initiative getInitiativeByStatusNot(Long initiativeId, Creator creator){
+        return repo.findByProjectIdAndCreator(initiativeId, creator).orElseThrow(()->new EntityNotFoundException("Initiative does not exist"));
+    }
+
     public InitiativeResponseDto getInitiativeDto(Long initiativeId, SecurityDetails details){
         var initiative = getInitiative(initiativeId);
         ProjectStatus status = initiative.getStatus();
@@ -281,9 +285,19 @@ public class InitiativeService {
         repo.save(project);
     }
 
+    public InitiativeResourceResponseDto getInitiativeResources(Long initiativeId, SecurityDetails details) {
+        Creator creator = creatorService.getCreatorByIndividualId(details.getId());
+        Initiative initiative = getInitiativeByStatusNot(initiativeId, creator);
+
+       return parseResource(initiative);
+    }
+
     public InitiativeResourceResponseDto getInitiativeResources(Long initiativeId) {
         Initiative initiative = getInitiativeByStatusNot(initiativeId, ProjectStatus.DRAFT);
+        return parseResource(initiative);
+    }
 
+    private InitiativeResourceResponseDto parseResource(Initiative initiative){
         Media media = initiative.getMedia();
         List<InitiativeResourceDto> items = mapper.toResourcesDto(initiative.getInitiativeItems());
 

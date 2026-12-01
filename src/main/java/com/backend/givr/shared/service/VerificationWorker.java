@@ -117,7 +117,7 @@ public class VerificationWorker {
 
         VerificationPayment payment = createVerificationPayment(fee, description, initiative);
         payment.setCallbackUrl(callbackUrl);
-        paymentRepo.save(payment);
+        payment = paymentRepo.save(payment);
 
         String email = details.getUsername();
 

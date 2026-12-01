@@ -8,7 +8,6 @@ import com.backend.givr.organization.entity.VerificationPayment;
 import com.backend.givr.organization.repo.OrganizationRepo;
 import com.backend.givr.organization.repo.VerificationPaymentRepo;
 import com.backend.givr.organization.security.OrganizationDetailsService;
-import com.backend.givr.organization.security.PaymentService;
 import com.backend.givr.shared.entity.Location;
 import com.backend.givr.shared.entity.OrganizationVerificationSession;
 
@@ -30,7 +29,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -38,7 +36,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 
 @Slf4j

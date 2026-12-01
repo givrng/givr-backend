@@ -12,4 +12,6 @@ public interface ProjectPaymentReceiptRepo extends JpaRepository<ProjectPaymentR
     Optional<ProjectPaymentReceipt> findByCreatorAndProject(Creator creator, Project project);
 
     Optional<ProjectPaymentReceipt> findByPayment(VerificationPayment verificationPayment);
+
+    Optional<ProjectPaymentReceipt> findByProject(Project project);
 }

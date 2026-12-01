@@ -1,7 +1,8 @@
-package com.backend.givr.organization.security;
+package com.backend.givr.shared.service;
 import com.backend.givr.organization.entity.Organization;
 import com.backend.givr.organization.entity.VerificationPayment;
 import com.backend.givr.organization.repo.VerificationPaymentRepo;
+import com.backend.givr.organization.security.OrganizationDetailsService;
 import com.backend.givr.shared.dtos.TransactionStatus;
 import com.backend.givr.shared.email.EmailService;
 import com.backend.givr.shared.entity.GivrTransaction;
@@ -15,8 +16,6 @@ import com.backend.givr.shared.exceptions.UnknownPaymentPrefixException;
 import com.backend.givr.shared.repo.GivrTransactionRepo;
 import com.backend.givr.shared.repo.OrganizationVerificationSessionRepo;
 import com.backend.givr.shared.repo.ProjectPaymentReceiptRepo;
-import com.backend.givr.shared.service.InitiativeService;
-import com.backend.givr.shared.service.VerificationWorker;
 import com.backend.givr.volunteer.entity.Volunteer;
 import com.backend.givr.volunteer.service.VolunteerVerificationSessionService;
 import com.fasterxml.jackson.core.JsonProcessingException;

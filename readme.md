@@ -196,7 +196,7 @@ Prefix: `/v1/api/volunteer`
 | GET | `/organizations` | List organizations | `OrganizationResponseDTOv[]` |
 | GET | `/organizations/{orgId}/projects/active` | An organization's active projects | `ProjectViewResponse[]` |
 | GET | `/share/project/{id}` | Shareable link for a project | string |
-| GET | `/initiative/{initiativeId}/resources` | Items, services, and media an initiative needs. `DRAFT` initiatives are reported as not found ("Initiative does not exist") | `InitiativeResourceResponseDto` |
+| GET | `/initiative/{initiativeId}/resources` | Items, services, and media an initiative needs. Each item and service includes `quantityDonated` next to the requested `quantity`. `DRAFT` initiatives are reported as not found ("Initiative does not exist") | `InitiativeResourceResponseDto` |
 
 ### Applying and participating
 
@@ -315,8 +315,9 @@ Initiative creation and management are for volunteers whose `verificationStatus`
 | GET    | `/initiative/{initiativeId}`                       | Get an initiative by ID. A `DRAFT` initiative owned by another creator is reported as not found ("Initiative does not exist")                             | none                   | `InitiativeResponseDto`             |
 | PATCH  | `/initiative/{initiativeId}`                       | Update an initiative. Only `DRAFT` initiatives can be updated                                                                                             | `InitiativeRequestDto` | `InitiativeResponseDto`             |
 | DELETE | `/initiative/{initiativeId}`                       | Delete an initiative at any status. It is soft-deleted and its title becomes `<title>-DEL-<timestamp>`                                                    | none                   | none                                |
-| PATCH  | `/initiative/publish`                              | Publish an admin-approved initiative. `202` with no body when published, `201` with a `CheckoutResponse` when a fee is due (see Publishing an initiative) | `PublishProjectDto`    | `CheckoutResponse` (`201` only)     |
+| PATCH  | `/initiative/publish`                              | Publish an admin-approved initiative. `202` with no body when published, `201` with a `CheckoutResponse` when a fee is due, `409` while an earlier payment is still processing (see Publishing an initiative) | `PublishProjectDto`    | `CheckoutResponse` (`201` only)     |
 | GET    | `/initiative/free/initiative/count`                | Number of free publishes the creator has left                                                                                                             | none                   | `FreeInitiativeCount`               |
+| GET    | `/initiative/{initiativeId}/verify/transaction`    | Check the creation-fee payment for an initiative with Paystack and return its status (see Checking payment status)                                       | none                   | `VerificationPaymentDto`            |
 | PATCH  | `/initiative/{initiative}/completed`               | Mark completed                                                                                                                                            | none                   | none                                |
 | GET    | `/initiative/participants`                         | List participants                                                                                                                                         | none                   | `ParticipationDto[]`                |
 | PATCH  | `/initiative/participant`                          | Update participant status                                                                                                                                 | `UpdateParticipantDto` | none                                |
@@ -347,9 +348,52 @@ A new initiative is `DRAFT` with `reviewStatus` `Pending`. It goes live in these
 | `202 Accepted` | none | Published. The initiative is now `OPEN`. This happens when the creator still has a free publish, or the creation fee was already paid. |
 | `201 Created` | `CheckoutResponse` | A fee is due. `checkoutUrl` is the Paystack checkout page; send the user there. Afterwards they are redirected to `callbackUrl`. |
 
-4. Once Paystack confirms the payment, the server publishes the initiative itself. Do not call publish again; read `status` from `GET /initiative` to confirm. The redirect to `callbackUrl` only means the user left the checkout. Calling publish again after an abandoned or failed checkout returns a fresh checkout URL.
+4. Once Paystack confirms the payment, the server publishes the initiative itself. Do not call publish again; confirm with `GET /individual/initiative/{initiativeId}/verify/transaction` (see Checking payment status) or read `status` from `GET /initiative`. The redirect to `callbackUrl` only means the user left the checkout.
+
+Calling publish again depends on the state of the last payment:
+
+| Last payment | Result |
+| --- | --- |
+| `PENDING` (checkout created, not paid) | `201` with the same `checkoutUrl` as before. No new payment is created |
+| `ONGOING` (payment in progress) | `409 Conflict` with a message. Wait, then check the payment status |
+| `FAILED` | `201` with a new `checkoutUrl`, so the user can retry |
+| `SUCCESSFUL` | The initiative is published (`202`) |
 
 Each individual creator has a free-publish allowance (`givr.creator.individual.freeProjectCount`, 1 in the dev configuration). The free publish is used first; after that every initiative costs the initiative creation fee (3000.00 in the dev configuration). `GET /individual/initiative/free/initiative/count` returns how many free publishes are left.
+
+### Checking payment status
+
+`GET /v1/api/individual/initiative/{initiativeId}/verify/transaction`
+
+Asks Paystack for the current state of the initiative's creation-fee payment, updates it on the server, and returns it. If the payment turns out to be successful, the initiative is published as part of this call. The initiative must belong to the caller.
+
+```http
+GET /v1/api/individual/initiative/42/verify/transaction
+```
+
+```json
+{
+  "status": "ONGOING",
+  "amount": 3000.00,
+  "transactionRef": "Project_...",
+  "createdAt": "2026-12-02T10:15:30",
+  "description": "Initiative Creation Fee for Initiative-42",
+  "updatedAt": "2026-12-02T10:16:05"
+}
+```
+
+`amount` is in naira. See **VerificationPaymentDto** in section 9.
+
+| `status` | Meaning | What the client should do |
+| --- | --- | --- |
+| `PENDING` | Checkout created, no payment attempt yet | Keep the pay option available (publish returns the same `checkoutUrl`) |
+| `ONGOING` | Payment in progress, for example a bank transfer or USSD | Show "processing" and check again shortly |
+| `SUCCESSFUL` | Paid, and the initiative is published | Stop checking and show success |
+| `FAILED` | Payment failed | Offer a retry through `PATCH /initiative/publish` |
+
+`404` is returned when the initiative does not exist, does not belong to the caller, or has no payment yet.
+
+After the user returns from the checkout, call this every 5 to 10 seconds until the status is `SUCCESSFUL` or `FAILED`. The server also re-checks `PENDING` and `ONGOING` payments every 2 minutes for the first 30 minutes after they are created, and handles Paystack webhooks. After that window only this endpoint refreshes the status, so call it when the user reopens a payment that has been waiting a while.
 
 ### Donations
 
@@ -473,6 +517,12 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 
 **VolunteerCertificateVerificationDTO**: `certificate`, `volunteerFirstName`, `volunteerMiddleName`, `volunteerLastName`.
 
+**VerificationPaymentDto**: `status` (`PENDING`, `ONGOING`, `SUCCESSFUL`, `FAILED`), `amount` (naira), `transactionRef`, `createdAt`, `description`, `updatedAt`. Returned by `GET /individual/initiative/{initiativeId}/verify/transaction`.
+
+**InitiativeResourceDto**: `resource` (string), `resourceId` (string), `quantity` (integer, the amount requested; at least 1, "Must request for at least 1 resource") and `quantityDonated` (integer, how much has been donated so far; `0` when nothing has been donated). `quantityDonated` is filled in responses; leave it out of requests, where it defaults to `0`.
+
+**InitiativeResourceResponseDto**: the items, services and media an initiative needs, returned by `GET /volunteer/initiative/{initiativeId}/resources`. Each item and service is an `InitiativeResourceDto`.
+
 **CheckoutResponse**: `checkoutUrl`. **EmailExists**: `email`, `exists`. **AuthDetailsDto**: `userId`, `email`.
 
 ### Enums
@@ -486,6 +536,7 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 | Application `status` | `APPLIED`, `APPROVED`, `REJECTED` |
 | Donation `status` | `Pending_acceptance`, `Promised_Accepted`, `Promise_Fulfilled`, `Promise_Rejected` |
 | Certification status | `Pending`, `Certified` |
+| Payment (transaction) `status` | `PENDING`, `ONGOING`, `SUCCESSFUL`, `FAILED` |
 | `role` | `ORGANIZATION`, `VOLUNTEER`, `ADMIN` |
 | Admin `role` | `SUPER_ADMIN`, `ADMIN` |
 | `idType` | `DL`, `NIN` (only these two are accepted) |
@@ -502,7 +553,7 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 
 **Certificates:** organization sets participant to `COMPLETED` (`PATCH /organization/projects/participant`) → admin lists `/admin/certificate/pending` → approves one or a batch → volunteer certificate appears on `VolunteerProfile.certificates` → anyone can check it with `GET /certificates/verify/{certId}`.
 
-**Initiative lifecycle:** `POST /individual/initiative` (`DRAFT`, review `Pending`) → admin lists `GET /admin/verifications/initiatives?status=DRAFT` and reviews with `PATCH /admin/verifications/initiatives/{initiativeId}/review` → creator is emailed → `PATCH /individual/initiative/publish` → `202` (published) or `201` with a `CheckoutResponse` (`checkoutUrl`) → payment confirmed → initiative is `OPEN`.
+**Initiative lifecycle:** `POST /individual/initiative` (`DRAFT`, review `Pending`) → admin lists `GET /admin/verifications/initiatives?status=DRAFT` and reviews with `PATCH /admin/verifications/initiatives/{initiativeId}/review` → creator is emailed → `PATCH /individual/initiative/publish` → `202` (published) or `201` with a `CheckoutResponse` (`checkoutUrl`) → payment confirmed (check with `GET /individual/initiative/{initiativeId}/verify/transaction`) → initiative is `OPEN`.
 
 **Initiative donation:** volunteer applies with `items` → individual accepts the application → donation status moves `Pending_acceptance` → `Promised_Accepted` → `Promise_Fulfilled` (or `Promise_Rejected`) via `PATCH /individual/initiative/donations/{donationId}`. The steps must follow that order, and a fulfilled donation cannot be rejected.
 
@@ -513,6 +564,8 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 - Flyway migration `V6__update_givr_transaction_transaction_type_check.sql` replaces the check constraint on `givr_transaction.transaction_type` so it also allows `INITIATIVE_CREATION`. Run it before deploying; recording a paid initiative creation fee needs it.
 - Configuration: the single `givr.verification.amount` setting is replaced by separate fees for organization verification, individual verification and initiative creation (bound to `VerificationFeeProperties` under `givr.verification`). `givr.creator.individual.freeProjectCount` sets how many free publishes each individual creator gets. Dev values in `application.yml`: organization verification 2000.00, individual verification 3000.00, initiative creation 3000.00, 1 free publish. These values are also returned by `GET /public/payments/fees`.
 - The refresh-token cookie now carries the configured `tokenDomain` as its `Domain` attribute. Set it for each environment.
+- Initiative payment verification: a scheduled job runs every 2 minutes and re-checks initiative creation payments that are `PENDING` or `ONGOING` and were created in the last 30 minutes, alongside the Paystack webhook. Scheduling must be enabled in the application.
+- Schema changes to apply before deploying: new columns `verification_payment.authorization_url` and `volunteer_verification_session.checkout_url`; a unique constraint on `givr_transaction.transaction_ref` (remove any duplicate rows first or it will fail); and, if the status columns of verification payments and project payment receipts carry check constraints, allow the new `ONGOING` value.
 
 ## 12. Test accounts (dev environment)
 

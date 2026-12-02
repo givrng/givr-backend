@@ -169,8 +169,8 @@ public class VerificationService {
 
             if("charge.success".equals(event) && "success".equals(status)){
                 paymentService.handleSuccessfulPaymentCollection(body);
-
-            }
+            }else if("charge.failed".equals(event))
+                paymentService.handleFailedPaymentCollect(body);
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }

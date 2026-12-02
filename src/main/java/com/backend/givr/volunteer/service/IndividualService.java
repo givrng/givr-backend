@@ -33,11 +33,9 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class IndividualService {
-    private final ProjectService projectService;
     private final InitiativeService initiativeService;
     private final ProjectMapper projectMapper;
-    private final RedisService redisService;
-    private final ProjectServiceWorker projectServiceWorker;
+
     private final ParticipationService participationService;
     private final EntityManager em;
     private final DonationRepo donationRepo;
@@ -163,5 +161,11 @@ public class IndividualService {
 
     public FreeInitiativeCount getFreeInitiativeCreationCount(SecurityDetails details) {
         return new FreeInitiativeCount(creatorService.getCreatorByIndividualId(details.getId()).getFreeProjectCount());
+    }
+
+
+    public VerificationPaymentDto getInitiativeTransactionStatus(Long initiativeId, SecurityDetails details) {
+        Creator creator = creatorService.getCreatorByIndividualId(details.getId());
+        return initiativeService.verifyInitiativeTransaction(initiativeId, creator);
     }
 }

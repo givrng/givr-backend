@@ -1,6 +1,7 @@
 package com.backend.givr.organization.entity;
 
 import com.backend.givr.shared.dtos.TransactionStatus;
+import com.backend.givr.shared.dtos.VerificationPaymentDto;
 import com.backend.givr.shared.entity.projects.Project;
 import com.backend.givr.shared.enums.Merchant;
 import com.backend.givr.shared.enums.PaymentMethod;
@@ -9,14 +10,17 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
 @NoArgsConstructor
+@Slf4j
 @Getter
 @Table(indexes = {@Index(unique = true, name = "ind_merchant", columnList = "merchantRefId")})
 public class VerificationPayment {
@@ -50,6 +54,9 @@ public class VerificationPayment {
 
     @Column(nullable = false)
     private String transactionRef;
+
+    @Setter
+    private String authorizationUrl;
 
     @Setter
     @Enumerated(EnumType.STRING)
@@ -101,9 +108,30 @@ public class VerificationPayment {
         this.transactionRef = String.format("Project_%s", UUID.randomUUID());
     }
 
-    public void updateStatus(TransactionStatus status){
-        if(this.status != TransactionStatus.PENDING)
-            return;
+    public boolean updateStatus(TransactionStatus status){
+        log.info("Attempting to transition from payment-{} from {} to {}", this.paymentId, this.status, status);
+        switch (this.status){
+            case PENDING -> {
+                final List<TransactionStatus> allowedTransitions = List.of(TransactionStatus.FAILED, TransactionStatus.ONGOING, TransactionStatus.SUCCESSFUL);
+
+                if(!allowedTransitions.contains(status))
+                    return false;
+            }
+
+            case ONGOING -> {
+                final List<TransactionStatus> allowedTransitions = List.of(TransactionStatus.FAILED, TransactionStatus.SUCCESSFUL);
+                if(!allowedTransitions.contains(status))
+                    return false;
+            }
+            case SUCCESSFUL, FAILED -> {
+                return false;
+            }
+        }
         this.status = status;
+        return true;
+    }
+
+    public VerificationPaymentDto toVerificationDto(){
+        return new VerificationPaymentDto(status, amountPaid==null? amount: amountPaid.movePointLeft(2), transactionRef, createdAt, description, updateAt);
     }
 }

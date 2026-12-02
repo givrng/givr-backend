@@ -19,6 +19,7 @@ public class GivrTransaction {
     private String transactionId;
 
     private Merchant merchant;
+    @Column(unique = true)
     private String transactionRef;
     private BigDecimal amount;
 

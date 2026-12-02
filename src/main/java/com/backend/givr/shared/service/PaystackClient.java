@@ -44,10 +44,7 @@ public class PaystackClient implements PaymentMerchant {
 
     @Override
     public String initializePayment( String email, VerificationPayment verificationPayment) {
-        System.out.println(verificationPayment.getAmount().toPlainString());
-        System.out.println(verificationPayment.getCallbackUrl());
-
-        Map<String, Object> payload = Map.of(
+            Map<String, Object> payload = Map.of(
                 "amount", verificationPayment.getAmount().multiply(BigDecimal.valueOf(100)),
                 "email", email,
                 "channels", List.of("card", "bank", "ussd", "bank_transfer"),
@@ -62,12 +59,24 @@ public class PaystackClient implements PaymentMerchant {
                 String checkoutUrl = node.path("authorization_url").asText();
                 String merchantRef = node.path("reference").asText();
                 verificationPayment.setMerchantRefId(merchantRef);
+                verificationPayment.setAuthorizationUrl(checkoutUrl);
                 return checkoutUrl;
             }else throw new FailedToInitiatePaymentException("Failed to initialize paystack payment");
         }catch ( JsonProcessingException e){
             log.error("Failed to parse paystack response, {}", e.getLocalizedMessage());
         }
         return null;
+    }
+
+    public String getTransaction(String reference){
+        ResponseEntity<String> response = fetch(HttpMethod.GET, String.format("/transaction/verify/%s", reference),  null, String.class);
+
+        if(response.getStatusCode().is2xxSuccessful())
+            return response.getBody();
+        else {
+            log.error("Failed to get transaction information for reference {}", reference);
+            return null;
+        }
     }
 
     private <T> ResponseEntity<T> fetch(HttpMethod requestType, String path, Object body, Class<T> responseType){

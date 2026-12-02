@@ -89,6 +89,11 @@ public class IndividualController {
         return ResponseEntity.status(HttpStatus.CREATED).body(checkout);
     }
 
+    @GetMapping("/initiative/{initiativeId}/verify/transaction")
+    public ResponseEntity<VerificationPaymentDto> getInitiativeTransaction(@PathVariable("initiativeId") Long initiativeId, @AuthenticationPrincipal SecurityDetails details){
+        return ResponseEntity.ok(service.getInitiativeTransactionStatus(initiativeId, details));
+    }
+
     @GetMapping("/initiative/participants")
     public ResponseEntity<List<ParticipationDto>> getProjectParticipants(@AuthenticationPrincipal SecurityDetails details){
         return ResponseEntity.ok(service.getProjectParticipants(details));

@@ -3,9 +3,11 @@ package com.backend.givr.shared.service;
 import com.backend.givr.shared.entity.OrganizationVerificationSession;
 import com.backend.givr.shared.enums.AuthHeader;
 import com.backend.givr.shared.enums.IDType;
+import com.backend.givr.shared.enums.ReviewStatus;
 import com.backend.givr.shared.enums.VerificationStatus;
 import com.backend.givr.shared.exceptions.VerificationFailedException;
 import com.backend.givr.shared.interfaces.VerificationClient;
+import com.backend.givr.volunteer.entity.Volunteer;
 import com.backend.givr.volunteer.entity.VolunteerVerificationSession;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -139,6 +141,7 @@ public class QoreIdClient implements VerificationClient {
         if(expiresAt.isBefore(LocalDateTime.now()))
             authenticate();
 
+        final Volunteer volunteer = session.getVolunteer();
         // session.getIdType() == IDType.VOTER_CARD? Map.of("idNumber", session.getIdNumber(), "firstname", session.getFirstname(),"lastname", session.getLastname(), "middlename", session.getMiddleName()==null?"":session.getMiddleName(), "dateOfBirth", session.getDateOfBirth()):
         Map<String, Object> payload = Map.of( "firstname", session.getFirstname(),"lastname", session.getLastname(),
                 "middlename", session.getMiddleName()==null?"":session.getMiddleName());
@@ -148,9 +151,9 @@ public class QoreIdClient implements VerificationClient {
 
             if(response.getStatusCode().is2xxSuccessful()){
                 session.setVerificationStatus(VerificationStatus.VERIFIED);
-                session.getVolunteer().setVerificationStatus(VerificationStatus.VERIFIED);
-                session.getVolunteer().setVerificationStatus(VerificationStatus.VERIFIED);
-                creatorService.createOrReturnCreator(session.getVolunteer());
+                session.setReviewStatus(ReviewStatus.Approved);
+                volunteer.updateDetails(session);
+                creatorService.createOrReturnCreator(volunteer);
             }
 
         }catch (HttpClientErrorException e){

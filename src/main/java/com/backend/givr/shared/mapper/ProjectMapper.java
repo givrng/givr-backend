@@ -166,6 +166,7 @@ public interface ProjectMapper {
     @Mapping(source = "id", target = "resourceId")
     @Mapping(target = "resource", ignore = true)
     @Mapping(target = "quantity", source = "quantityRequested")
+    @Mapping(target = "quantityDonated", source = "totalDonated")
     InitiativeResourceDto toResourceDto(InitiativeItem resource);
 
     List<InitiativeResourceDto> toResourcesDto(List<InitiativeItem> items);

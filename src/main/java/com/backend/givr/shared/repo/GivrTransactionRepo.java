@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface GivrTransactionRepo extends JpaRepository<GivrTransaction, String> {
+    Boolean existsBytransactionRef(String transactionRef);
 }

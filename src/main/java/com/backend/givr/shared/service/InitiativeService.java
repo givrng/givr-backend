@@ -47,9 +47,10 @@ public class InitiativeService {
     private final ProjectMapper mapper;
     private final ResourceRepo resourceRepo;
     private final InitiativeItemRepo itemRepo;
-    private final RedisService redisService;
+
     private final DonationRepo donationRepo;
-    private final VerificationWorker verificationService;
+    private final PaymentServiceHelper paymentServiceHelper;
+    private final InitiativePublishingService publishingService;
 
     @Transactional
     public Initiative createInitiative(InitiativeRequestDto initiativeRequestDto, Volunteer individual){
@@ -96,38 +97,20 @@ public class InitiativeService {
             throw new IllegalOperationException("Admin must approve initiative before it can be published");
 
         if(creator.hasFreeProject()){
-            publishProject(initiative, creator);
+            publishingService.publishProject(initiative, creator);
             log.info("Creator free project count {}", creator.getFreeProjectCount());
             creator.useFreeProject();
         }else {
             log.info("{}", receipt!=null && receipt.getStatus()!=null && !receipt.getStatus().equals(TransactionStatus.SUCCESSFUL));
             if(receipt!=null && receipt.getStatus()!=null && receipt.getStatus().equals(TransactionStatus.SUCCESSFUL))
-                publishProject(initiative, creator);
+                publishingService.publishProject(initiative, creator);
             else
-                return verificationService.createInitiativePayment(initiative, details, publishProjectDto);
+                return paymentServiceHelper.createInitiativePayment(initiative, details, publishProjectDto);
         }
         return null;
     }
 
-    public void publishProject(Initiative project, Creator creator) {
 
-        if(project.getReviewStatus() != null && !project.getReviewStatus().equals(ReviewStatus.Approved))
-            throw new IllegalOperationException("Project must be approved by admin to be published");
-
-        if(!project.getCreator().equals(creator))
-            throw new IllegalOperationException("Cannot publish a project that belongs to another creator");
-
-        // Grants individual access to project in-app messages
-        redisService.addAuthorizedUserProjects(creator.getIndividual().getVolunteerId(), project.getProjectId());
-        project.setStatus(ProjectStatus.OPEN);
-
-        try{
-            save(project);
-            projectServiceWorker.sendProjectListing(project).subscribe();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
 
     public Initiative getInitiative(Long initiativeId, Volunteer individual){
         return repo.findByProjectIdAndCreatorIndividual(initiativeId, individual)
@@ -331,4 +314,11 @@ public class InitiativeService {
     }
 
 
+    @Transactional
+    public VerificationPaymentDto verifyInitiativeTransaction(Long initiativeId, Creator creator) {
+        Initiative initiative = repo.findByProjectIdAndCreator(initiativeId, creator)
+                .orElseThrow(()->new EntityNotFoundException("Initiative does not exist or belong to creator"));
+
+        return paymentServiceHelper.verifyInitiativeTransaction(initiative);
+    }
 }

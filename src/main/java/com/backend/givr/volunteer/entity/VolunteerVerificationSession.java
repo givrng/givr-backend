@@ -41,6 +41,7 @@ public class VolunteerVerificationSession {
     @Enumerated(EnumType.STRING)
     private ReviewStatus reviewStatus;
 
+    private String checkoutUrl;
     private String review;
     private String middleName;
     private String individualLogo;

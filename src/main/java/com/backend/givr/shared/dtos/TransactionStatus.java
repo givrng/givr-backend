@@ -1,5 +1,5 @@
 package com.backend.givr.shared.dtos;
 
 public enum TransactionStatus {
-    PENDING, SUCCESSFUL, FAILED
+    PENDING, SUCCESSFUL, FAILED, ONGOING
 }

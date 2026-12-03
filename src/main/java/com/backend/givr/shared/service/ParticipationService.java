@@ -103,9 +103,9 @@ public class ParticipationService {
     }
 
 
-    public PagedModel<ParticipationDto> getParticipantsByOrgOrCreator(Organization organization, PageRequest pageRequest){
+    public PagedModel<ParticipationDto> getParticipantsByOrgOrCreator(Organization organization, ParticipationStatus status, PageRequest pageRequest){
         // Try retrieving using old and new field
-        Page<Participation> participationPage = repo.getAllByCreatorOrOrganization(organization, pageRequest);
+        Page<Participation> participationPage = repo.getAllByCreatorOrOrganization(organization, status, pageRequest);
         // Create a creator for older records
         // Save to database
         // Convert to DTO

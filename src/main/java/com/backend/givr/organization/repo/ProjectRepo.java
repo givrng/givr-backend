@@ -1,8 +1,10 @@
 package com.backend.givr.organization.repo;
 
 import com.backend.givr.organization.entity.Organization;
+import com.backend.givr.shared.entity.Creator;
 import com.backend.givr.shared.entity.projects.Project;
 import com.backend.givr.shared.enums.ProjectStatus;
+import com.backend.givr.shared.enums.ReviewStatus;
 import com.backend.givr.volunteer.entity.Volunteer;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -54,4 +56,8 @@ public interface ProjectRepo extends JpaRepository<Project, Long> {
     List<Project> findAllByOrganizationAndStatusNot(Organization organization, ProjectStatus projectStatus);
 
     Optional<Project> findByProjectIdAndStatusNot(Long projectId, ProjectStatus status);
+
+    long countByCreatorAndReviewStatus(Creator creator, ReviewStatus reviewStatus);
+
+    long countByOrganizationAndStatus(Organization organization, ProjectStatus projectStatus);
 }

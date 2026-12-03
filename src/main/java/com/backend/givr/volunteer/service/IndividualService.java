@@ -69,12 +69,14 @@ public class IndividualService {
     }
 
 
-    public void approveApplication(Long applicationId) {
-        initiativeApplicationService.updateApplicationStatus(applicationId, ApplicationStatus.APPROVED);
+    public void approveApplication(Long applicationId, SecurityDetails details) {
+        Creator creator = creatorService.getCreatorByIndividualId(details.getId());
+        initiativeApplicationService.updateApplicationStatus(applicationId, creator, ApplicationStatus.APPROVED);
     }
 
-    public void rejectApplication(Long applicationId) {
-        initiativeApplicationService.updateApplicationStatus(applicationId, ApplicationStatus.REJECTED);
+    public void rejectApplication(Long applicationId, SecurityDetails details) {
+        Creator creator = creatorService.getCreatorByIndividualId(details.getId());
+        initiativeApplicationService.updateApplicationStatus(applicationId,creator, ApplicationStatus.REJECTED);
     }
 
     public void deleteInitiative(Long projectId, String volunteerId) {

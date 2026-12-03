@@ -131,26 +131,27 @@ public class OrganizationService {
         return projectMapper.toDtos(projectService.getProjectByOrganizationAndStatus(org, ProjectStatus.DRAFT));
     }
 
-    public void approveApplication(Long applicationId){
-        applicationService.changeApplicationStatus(applicationId, ApplicationStatus.APPROVED);
+    public void approveApplication(Long applicationId, SecurityDetails details){
+        Organization organization = repo.findById(details.getId()).orElseThrow(()->new EntityNotFoundException("Organization does not exist"));
+        applicationService.changeApplicationStatus(applicationId, organization, ApplicationStatus.APPROVED);
     }
 
-    public void rejectApplication(Long applicationId){
-        applicationService.changeApplicationStatus(applicationId, ApplicationStatus.REJECTED);
-    }
-
-    public PagedModel<ParticipationDto> getProjectParticipants(SecurityDetails details, int pageNum, int pageSize){
+    public void rejectApplication(Long applicationId, SecurityDetails details){
         Organization organization = repo.findById(details.getId()).orElseThrow();
-        PageRequest request = PageRequest.of(pageNum, pageSize);
-        return participationService.getParticipantsByOrgOrCreator(organization, request);
+        applicationService.changeApplicationStatus(applicationId, organization, ApplicationStatus.REJECTED);
+    }
+
+    public PagedModel<ParticipationDto> getProjectParticipants(SecurityDetails details, ParticipationStatus status,PageRequest request){
+        Organization organization = repo.findById(details.getId()).orElseThrow();
+        return participationService.getParticipantsByOrgOrCreator(organization, status, request);
     }
     public void updateVolunteerParticipation(UpdateParticipantDto payload, String organizationId){
         Organization organization = em.getReference(Organization.class, organizationId);
         participationService.changeOrgParticipationStatus(payload.id(), organization, payload.status());
     }
-    public List<VolunteerApplicationDto> getProjectApplications (SecurityDetails details){
+    public List<VolunteerApplicationDto> getProjectApplications (SecurityDetails details, ApplicationStatus status){
         Organization organization = repo.findById(details.getId()).orElseThrow();
-        return applicationService.getProjectsApplications(organization);
+        return applicationService.getProjectsApplications(organization, status);
     }
 
     public void publishProject(Long projectId, SecurityDetails details){

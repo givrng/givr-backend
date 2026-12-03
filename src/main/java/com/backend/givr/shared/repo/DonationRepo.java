@@ -30,4 +30,6 @@ public interface DonationRepo extends JpaRepository<Donation, String> {
     List<Donation> findAllByItem(InitiativeItem item);
 
     List<Donation> findAllByItemAndStatus(InitiativeItem item, DonationStatus donationStatus);
+
+    long countByItemInitiativeCreatorAndStatus(Creator creator, DonationStatus status);
 }

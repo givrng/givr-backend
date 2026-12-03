@@ -38,18 +38,21 @@ public interface ParticipationRepo extends JpaRepository<Participation, Long> {
     Optional<Participation> findByIdAndCreatorIndividual(Long participationId, Volunteer individual);
 
     @Query(value = """
-            SELECT p from Participation p 
+            SELECT DISTINCT p from Participation p 
             LEFT JOIN p.creator c 
             LEFT JOIN c.organization co 
-            WHERE co=:organization 
-            OR p.organization = :organization""", countQuery = """
-            SELECT COUNT(p) FROM Participation p
+            WHERE (co=:organization 
+            OR p.organization = :organization)
+            AND p.participationStatus=:status
+            """, countQuery = """
+            SELECT COUNT(DISTINCT p) FROM Participation p
             LEFT JOIN p.creator c
             LEFT JOIN c.organization co
-            WHERE co = :organization
-            OR p.organization = :organization
+            WHERE (co = :organization
+            OR p.organization = :organization)
+            AND p.participationStatus = :status
             """)
-    Page<Participation> getAllByCreatorOrOrganization(@Param("organization") Organization organization, Pageable pageable);
+    Page<Participation> getAllByCreatorOrOrganization(@Param("organization") Organization organization, @Param("status") ParticipationStatus status, Pageable pageable);
 
     Optional<Participation> findByIdAndOrganizationOrCreatorOrganization(Long participationId, Organization organization, Organization org);
 }

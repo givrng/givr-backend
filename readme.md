@@ -260,6 +260,7 @@ Prefix: `/v1/api/organization`
 | Method | Path | Description | Request | Response |
 | --- | --- | --- | --- | --- |
 | GET | `/projects` | List own projects | none | `ProjectResponseDto[]` |
+| GET | `/projects/stats` | Counts for the organization's dashboard: draft projects and pending applications (see **ProjectStats**, section 9) | none | `ProjectStats` |
 | POST | `/projects` | Create a project | `ProjectRequestDto` | `ProjectResponseDto[]` |
 | PATCH | `/projects/{projectId}` | Update a project | `ProjectRequestDto` | `ProjectResponseDto` |
 | DELETE | `/projects/{projectId}` | Delete a project | none | none |
@@ -271,14 +272,16 @@ Prefix: `/v1/api/organization`
 
 | Method | Path | Description | Request | Response |
 | --- | --- | --- | --- | --- |
-| GET | `/projects/applicants` | List volunteer applications | none | `VolunteerApplicationDto[]` |
-| PATCH | `/projects/application/{id}/accept` | Accept an application | none | none |
-| PATCH | `/projects/application/{id}/reject` | Reject an application | none | none |
-| GET | `/projects/participants?pageNumber=&pageSize=` | List participants (default size 40) | none | `PagedModelParticipationDto` |
+| GET | `/projects/applicants?status=` | List volunteer applications with the given `status`: `APPLIED` (default), `APPROVED` or `REJECTED`. Previously only `APPLIED` applications were returned | none | `VolunteerApplicationDto[]` |
+| PATCH | `/projects/application/{id}/accept` | Accept an application. The application must belong to the caller's organization | none | none |
+| PATCH | `/projects/application/{id}/reject` | Reject an application. The application must belong to the caller's organization | none | none |
+| GET | `/projects/participants?status=&pageNumber=&pageSize=` | List participants with the given participation `status`: `IN_PROGRESS` (default), `COMPLETED` or `REJECTED`. Default page size 40. Previously the list was not filtered by status | none | `PagedModelParticipationDto` |
 | PATCH | `/projects/participant` | Update a participant's status | `UpdateParticipantDto` | none |
 | POST | `/projects/broadcast` | Message all participants of a project | `BroadcastMsgDto` | none |
 | GET | `/projects/unread` | Unread chat counts per project | none | map |
 | GET | `/chat/{projectId}/history?cursor=&size=` | Project chat history | none | `PagedModelGivrMessage` |
+
+Accepting or rejecting an application now checks ownership. An organization can only act on applications to its own projects; `{id}` is the `applicationId` from `VolunteerApplicationDto`. For an application to an organization project, the application records the project's organization when the volunteer applies (or the creator's organization when the project has none), and that is what the check compares against.
 
 ### Example: create a project
 
@@ -312,6 +315,7 @@ Initiative creation and management are for volunteers whose `verificationStatus`
 |--------|----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------|-------------------------------------|
 | GET    | `/initiative?status=&pageNum=&pageSize=`           | List own initiatives. `status`: `DRAFT` (default), `OPEN`, `CLOSE`, `ONGOING`, `COMPLETED`, `ALL`                                                         | none                   | `PagedModelInitiativeResponseDto`   |
 | POST   | `/initiative`                                      | Create an initiative and return it. It starts as `DRAFT` with `reviewStatus` `Pending`                                                                    | `InitiativeRequestDto` | `InitiativeResponseDto`             |
+| GET    | `/initiative/stats`                                | Counts for the creator's dashboard: approved initiatives that can be published, pending applications, and pending and accepted donations (see **ProjectStats**, section 9) | none                   | `ProjectStats`                      |
 | GET    | `/initiative/{initiativeId}`                       | Get an initiative by ID. A `DRAFT` initiative owned by another creator is reported as not found ("Initiative does not exist")                             | none                   | `InitiativeResponseDto`             |
 | PATCH  | `/initiative/{initiativeId}`                       | Update an initiative. Only `DRAFT` initiatives can be updated                                                                                             | `InitiativeRequestDto` | `InitiativeResponseDto`             |
 | DELETE | `/initiative/{initiativeId}`                       | Delete an initiative at any status. It is soft-deleted and its title becomes `<title>-DEL-<timestamp>`                                                    | none                   | none                                |
@@ -322,8 +326,8 @@ Initiative creation and management are for volunteers whose `verificationStatus`
 | GET    | `/initiative/participants`                         | List participants                                                                                                                                         | none                   | `ParticipationDto[]`                |
 | PATCH  | `/initiative/participant`                          | Update participant status                                                                                                                                 | `UpdateParticipantDto` | none                                |
 | GET    | `/initiative/applications?pageNum=&pageSize=`      | Volunteer applications                                                                                                                                    | none                   | `PagedModelVolunteerApplicationDto` |
-| PATCH  | `/initiative/applications/{id}/accept`             | Accept an application. `{id}` is the numeric `applicationId`                                                                                              | none                   | none                                |
-| PATCH  | `/initiative/applications/{id}/reject`             | Reject an application. `{id}` is the numeric `applicationId`                                                                                              | none                   | none                                |
+| PATCH  | `/initiative/applications/{id}/accept`             | Accept an application. `{id}` is the numeric `applicationId`. The application must be for one of the caller's initiatives                                                                                              | none                   | none                                |
+| PATCH  | `/initiative/applications/{id}/reject`             | Reject an application. `{id}` is the numeric `applicationId`. The application must be for one of the caller's initiatives                                                                                              | none                   | none                                |
 | GET    | `/initiative/donations?status=&pageNum=&pageSize=` | List donations made to account owner initiatives (30 per page). Optional `status` filter. The donor is hidden until the donation is accepted              | none                   | `PagedModelDonationDto`             |
 | GET    | `/initiative/{initiativeId}/donations`             | Every item and service an initiative requests, each with its donations. Creator only                                                                      | none                   | `InitiativeItemDto[]`               |
 | GET    | `/initiative/donations/{donationId}`               | Donation detail                                                                                                                                           | none                   | `DonationDto`                       |
@@ -333,7 +337,7 @@ Initiative creation and management are for volunteers whose `verificationStatus`
 
 Initiatives extend the project model with `initiativeItemList`, `initiativeServiceList` (both `InitiativeResourceDto[]`, each `quantity` at least 1) and a required `media` object (`{ mediaType: "Video", mediaUrl }`). When an initiative is updated, a non-empty `media.mediaUrl` replaces its current media; the update logic leaves the media unchanged when `media` is absent or its URL is empty. Only `DRAFT` initiatives can be updated; any other status fails with "Only draft projects can be updated".
 
-`{id}` in the accept and reject paths is the `applicationId` from `VolunteerApplicationDto`. It is numeric; earlier versions used a string ID.
+`{id}` in the accept and reject paths is the `applicationId` from `VolunteerApplicationDto`. It is numeric; earlier versions used a string ID. Accepting or rejecting an application for an initiative the caller did not create fails with "initiative does not exist" and changes nothing.
 
 ### Publishing an initiative
 
@@ -498,6 +502,15 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 **MinimalInitiativeDto**: `initiativeId`, `title`, `createdAt`.
 
 **FreeInitiativeCount**: `availableCount` (integer, the creator's remaining free publishes).
+
+**ProjectStats**: `publishableProjects`, `pendingApplications`, `pendingDonations`, `acceptedDonations` (all int64). Returned by `GET /organization/projects/stats` and `GET /individual/initiative/stats`, and the meaning differs by role:
+
+| Field | Organization | Individual |
+| --- | --- | --- |
+| `publishableProjects` | Projects in `DRAFT` | Initiatives whose `reviewStatus` is `Approved` |
+| `pendingApplications` | Applications with status `APPLIED` | Applications with status `APPLIED` on the creator's initiatives |
+| `pendingDonations` | Always `0` | Donations in `Pending_acceptance` |
+| `acceptedDonations` | Always `0` | Donations in `Promised_Accepted` |
 
 **VerificationFeeProperties**: `organizationVerificationFee`, `individualVerificationFee`, `initiativeCreationFee`.
 

@@ -78,6 +78,13 @@ public class ApplicationService {
             throw new ProjectDeadlinePastException("Cannot applyForProject for a project past it's application period");
 
         var application = new ProjectApplication(project, volunteer, email);
+        if(projectType== ProjectType.Organization){
+            if (project.getOrganization() == null)
+                application.setOrganization(project.getCreator().getOrganization());
+            else
+                application.setOrganization(project.getOrganization());
+        }
+
         application.setApplicationReason(applicationForm.getReason());
         application.setIsAvailable(applicationForm.getIsAvailable());
         application.setAboutVolunteer(applicationForm.getAboutMe());
@@ -148,14 +155,15 @@ public class ApplicationService {
 
 
     @Transactional
-    public void changeApplicationStatus(Long applicationId,ApplicationStatus status){
+    public void changeApplicationStatus(Long applicationId, Organization organization, ApplicationStatus status){
         if(applicationId==null)
             throw new IllegalArgumentException("Null values are not accepted");
 
-        ProjectApplication application = repo.findById(applicationId).orElseThrow();
+        ProjectApplication application = repo.findByIdAndOrganization(applicationId, organization).orElseThrow();
 
         changeApplicationStatus(application, status);
     }
+
 
 
     protected void changeApplicationStatus(ProjectApplication application, ApplicationStatus status, ProjectType type){
@@ -192,8 +200,8 @@ public class ApplicationService {
         return repo.findAllByVolunteer(volunteer);
     }
 
-    public List<VolunteerApplicationDto> getProjectsApplications(Organization organization){
-        return repo.findAllByOrganizationAndStatus(organization, ApplicationStatus.APPLIED).stream().map(VolunteerApplicationDto::new).toList();
+    public List<VolunteerApplicationDto> getProjectsApplications(Organization organization, ApplicationStatus status){
+        return repo.findAllByOrganizationAndStatus(organization, status).stream().map(VolunteerApplicationDto::new).toList();
     }
 
     public PagedModel<VolunteerApplicationDto> getInitiativeApplications(Creator creator, PageRequest pageRequest){

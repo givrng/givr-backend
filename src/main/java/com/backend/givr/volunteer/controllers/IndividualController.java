@@ -57,6 +57,11 @@ public class IndividualController {
         return ResponseEntity.ok(service.getInitiatives(status, pageNum, pageSize, details.getId()));
     }
 
+    @GetMapping("/initiative/stats")
+    public ResponseEntity<ProjectStats> getInitiativeStatistics(@AuthenticationPrincipal SecurityDetails details){
+        return ResponseEntity.ok(initiativeService.initiativeStats(details));
+    }
+
     @GetMapping("/initiative/{initiativeId}/resources")
     public ResponseEntity<InitiativeResourceResponseDto> getInitiativeResources(@PathVariable("initiativeId") Long initiativeId, @AuthenticationPrincipal SecurityDetails details){
         return ResponseEntity.ok(initiativeService.getInitiativeResources(initiativeId, details));
@@ -152,13 +157,13 @@ public class IndividualController {
 
     @PatchMapping("/initiative/applications/{id}/accept")
     public ResponseEntity<Void> acceptApplication(@AuthenticationPrincipal SecurityDetails details, @PathVariable("id") Long id){
-        service.approveApplication(id);
+        service.approveApplication(id, details);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/initiative/applications/{id}/reject")
-    public ResponseEntity<Void> rejectApplication(@PathVariable("id") Long id){
-        service.rejectApplication(id);
+    public ResponseEntity<Void> rejectApplication(@PathVariable("id") Long id, @AuthenticationPrincipal SecurityDetails details){
+        service.rejectApplication(id, details);
         return ResponseEntity.noContent().build();
     }
 

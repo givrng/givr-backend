@@ -1,16 +1,15 @@
 package com.backend.givr.shared.service;
 
 import com.backend.givr.organization.dtos.CheckoutResponse;
+import com.backend.givr.organization.repo.ProjectApplicationRepo;
+import com.backend.givr.organization.repo.ProjectRepo;
 import com.backend.givr.organization.security.ProjectServiceWorker;
 import com.backend.givr.redis.RedisService;
 import com.backend.givr.shared.dtos.*;
 import com.backend.givr.shared.entity.Creator;
 import com.backend.givr.shared.entity.ProjectPaymentReceipt;
 import com.backend.givr.shared.entity.projects.*;
-import com.backend.givr.shared.enums.DonationStatus;
-import com.backend.givr.shared.enums.ProjectStatus;
-import com.backend.givr.shared.enums.ResourceKind;
-import com.backend.givr.shared.enums.ReviewStatus;
+import com.backend.givr.shared.enums.*;
 import com.backend.givr.shared.exceptions.IllegalOperationException;
 import com.backend.givr.shared.interfaces.SecurityDetails;
 import com.backend.givr.shared.mapper.ProjectMapper;
@@ -19,6 +18,7 @@ import com.backend.givr.volunteer.entity.Volunteer;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -47,7 +47,8 @@ public class InitiativeService {
     private final ProjectMapper mapper;
     private final ResourceRepo resourceRepo;
     private final InitiativeItemRepo itemRepo;
-
+    private final ProjectApplicationRepo projectApplicationRepo;
+    private final ProjectRepo projectRepo;
     private final DonationRepo donationRepo;
     private final PaymentServiceHelper paymentServiceHelper;
     private final InitiativePublishingService publishingService;
@@ -320,5 +321,20 @@ public class InitiativeService {
                 .orElseThrow(()->new EntityNotFoundException("Initiative does not exist or belong to creator"));
 
         return paymentServiceHelper.verifyInitiativeTransaction(initiative);
+    }
+
+    public ProjectStats initiativeStats(SecurityDetails details) {
+        Creator creator = creatorService.getCreatorByIndividualId(details.getId());
+        var pendingDonations = donationRepo.countByItemInitiativeCreatorAndStatus(creator, DonationStatus.Pending_acceptance);
+        var acceptedDonations = donationRepo.countByItemInitiativeCreatorAndStatus(creator, DonationStatus.Promised_Accepted);
+        var publishableProjects = projectRepo.countByCreatorAndReviewStatus(creator, ReviewStatus.Approved);
+        var pendingApplications = projectApplicationRepo.countByProjectCreatorAndStatus(creator, ApplicationStatus.APPLIED);
+
+        return new ProjectStats(
+                publishableProjects,
+                pendingApplications,
+                pendingDonations,
+                acceptedDonations
+        );
     }
 }

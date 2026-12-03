@@ -1,8 +1,10 @@
 package com.backend.givr.shared.service;
 
+import com.backend.givr.organization.repo.ProjectApplicationRepo;
 import com.backend.givr.shared.dtos.ProjectRequestDto;
 import com.backend.givr.shared.dtos.ProjectResponseDto;
 import com.backend.givr.organization.entity.Organization;
+import com.backend.givr.shared.dtos.ProjectStats;
 import com.backend.givr.shared.entity.Creator;
 import com.backend.givr.organization.repo.ProjectRepo;
 import com.backend.givr.organization.security.ProjectServiceWorker;
@@ -10,9 +12,11 @@ import com.backend.givr.shared.email.EmailService;
 import com.backend.givr.shared.entity.Location;
 import com.backend.givr.shared.entity.projects.Initiative;
 import com.backend.givr.shared.entity.projects.Project;
+import com.backend.givr.shared.enums.ApplicationStatus;
 import com.backend.givr.shared.enums.ProjectStatus;
 import com.backend.givr.shared.exceptions.IllegalOperationException;
 import com.backend.givr.shared.exceptions.InconsistentProjectDatesException;
+import com.backend.givr.shared.interfaces.SecurityDetails;
 import com.backend.givr.shared.mapper.ProjectMapper;
 import com.backend.givr.shared.repo.ResourceRepo;
 import com.backend.givr.shared.repo.InitiativeRepo;
@@ -20,7 +24,9 @@ import com.backend.givr.volunteer.dtos.ProjectViewResponse;
 import com.backend.givr.volunteer.entity.Volunteer;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,13 +48,10 @@ import java.util.concurrent.ExecutionException;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class ProjectService {
     @Autowired
     private ProjectRepo repo;
-    @Autowired
-    private InitiativeRepo initiativeRepo;
-    @Autowired
-    private ResourceRepo commodityRepo;
 
     @Autowired
     private ProjectMapper mapper;
@@ -57,13 +60,12 @@ public class ProjectService {
     @Autowired
     private SkillService skillService;
     @Autowired
-    private EmailService emailService;
-    @Autowired
     private LocationService locationService;
     @Autowired
     private EntityManager manager;
     @Autowired
     private ProjectServiceWorker worker;
+    private final ProjectApplicationRepo applicationRepo;
 
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
@@ -257,4 +259,16 @@ public class ProjectService {
     }
 
 
+    public ProjectStats getProjectStats(SecurityDetails details) {
+        Organization organization = manager.getReference(Organization.class, details.getId());
+        long publishableProjects = repo.countByOrganizationAndStatus(organization, ProjectStatus.DRAFT);
+        long pendingApplication = applicationRepo.countByStatusAndOrganization(ApplicationStatus.APPLIED, organization);
+
+        return new ProjectStats(
+                publishableProjects,
+                pendingApplication,
+                0L,
+                0L
+        );
+    }
 }

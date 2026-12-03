@@ -1,4 +1,4 @@
-## What's new for frontend (initiative payments and resources)
+## What's new for frontend (initiative payments, resources, stats and filters)
 
 ### 1. New endpoint: check payment status
 `GET /individual/initiative/{initiativeId}/verify/transaction`
@@ -41,7 +41,36 @@ Previously, repeat calls always returned a fresh checkout URL, so any UI that re
 ### 4. New enum
 Payment `status`: `PENDING`, `ONGOING`, `SUCCESSFUL`, `FAILED`.
 
+### 5. New endpoints: dashboard stats
+Both return a `ProjectStats` object of four int64 counts: `publishableProjects`, `pendingApplications`, `pendingDonations`, `acceptedDonations`.
+
+- `GET /organization/projects/stats`
+- `GET /individual/initiative/stats`
+
+The fields mean different things by role:
+
+| Field | Organization | Individual |
+|---|---|---|
+| `publishableProjects` | Projects in `DRAFT` | Initiatives whose `reviewStatus` is `Approved` |
+| `pendingApplications` | Applications with status `APPLIED` | Applications with status `APPLIED` on the creator's initiatives |
+| `pendingDonations` | Always `0` | Donations in `Pending_acceptance` |
+| `acceptedDonations` | Always `0` | Donations in `Promised_Accepted` |
+
+Don't show donation counts in the organization UI; they are always `0`.
+
+### 6. New `status` filters (organization)
+- `GET /organization/projects/applicants?status=` accepts `APPLIED` (default), `APPROVED` or `REJECTED`. The default matches the old behavior, so existing calls still work.
+- `GET /organization/projects/participants?status=&pageNumber=&pageSize=` accepts `IN_PROGRESS` (default), `COMPLETED` or `REJECTED`. **This is a behavior change:** the list used to return participants of every status. Without `status` you now get only `IN_PROGRESS`, so call it once per status for any tab or view that shows completed or rejected participants.
+
+### 7. Changed behavior: accept and reject check ownership
+These now only work on applications that belong to the caller:
+
+- `PATCH /organization/projects/application/{id}/accept` and `/reject`: the application must be for the caller's organization.
+- `PATCH /individual/initiative/applications/{id}/accept` and `/reject`: the application must be for one of the caller's initiatives. Otherwise it fails with "initiative does not exist" and nothing changes.
+
+Normal flows are unaffected, because the IDs come from the caller's own applicant lists. Handle the failure case rather than assuming success.
+
 ### Where to find the details
-The README has these in section 6 (publishing and "Checking payment status") and in section 9 (models and enums).
+The README has these in section 5 (organization endpoints and the ownership note), section 6 (initiative endpoints, publishing and "Checking payment status") and section 9 (models and enums, including `ProjectStats`).
 
 Two things I can't confirm from here. `InitiativeResourceResponseDto` (the resources endpoint response) is described only as items, services and media, because I haven't seen its fields. The `amount` semantic is documented as naira, but I haven't verified what it shows while the payment is unpaid, so check that before you send this on.

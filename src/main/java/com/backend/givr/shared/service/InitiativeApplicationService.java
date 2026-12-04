@@ -186,8 +186,8 @@ public class InitiativeApplicationService {
 
     }
 
-    public PagedModel<VolunteerApplicationDto> getInitiativeApplications(String individual, PageRequest request) {
+    public PagedModel<VolunteerApplicationDto> getInitiativeApplications(String individual, ApplicationStatus status, PageRequest request) {
         Creator creator = creatorService.getCreatorByIndividualId(individual);
-        return applicationService.getInitiativeApplications(creator, request);
+        return applicationService.getInitiativeApplications(creator, status, request);
     }
 }

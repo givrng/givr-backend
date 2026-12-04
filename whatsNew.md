@@ -56,10 +56,23 @@ The fields mean different things by role:
 | `pendingDonations` | Always `0` | Donations in `Pending_acceptance` |
 | `acceptedDonations` | Always `0` | Donations in `Promised_Accepted` |
 
-Don't show donation counts in the organization UI; they are always `0`.
+Example responses (illustrative values):
 
-### 6. New `status` filters (organization)
+`GET /organization/projects/stats`
+```json
+{ "publishableProjects": 3, "pendingApplications": 12, "pendingDonations": 0, "acceptedDonations": 0 }
+```
+
+`GET /individual/initiative/stats`
+```json
+{ "publishableProjects": 2, "pendingApplications": 5, "pendingDonations": 4, "acceptedDonations": 9 }
+```
+
+Both need the caller's normal auth and take no parameters. Don't show donation counts in the organization UI; they are always `0`.
+
+### 6. New `status` filters
 - `GET /organization/projects/applicants?status=` accepts `APPLIED` (default), `APPROVED` or `REJECTED`. The default matches the old behavior, so existing calls still work.
+- `GET /individual/initiative/applications?status=&pageNum=&pageSize=` accepts `APPLIED` (default), `APPROVED` or `REJECTED`. The default matches the old behavior, so existing calls still work; pass `status` to list approved or rejected applications. Page size is still 30 by default.
 - `GET /organization/projects/participants?status=&pageNumber=&pageSize=` accepts `IN_PROGRESS` (default), `COMPLETED` or `REJECTED`. **This is a behavior change:** the list used to return participants of every status. Without `status` you now get only `IN_PROGRESS`, so call it once per status for any tab or view that shows completed or rejected participants.
 
 ### 7. Changed behavior: accept and reject check ownership

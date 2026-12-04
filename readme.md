@@ -325,7 +325,7 @@ Initiative creation and management are for volunteers whose `verificationStatus`
 | PATCH  | `/initiative/{initiative}/completed`               | Mark completed                                                                                                                                            | none                   | none                                |
 | GET    | `/initiative/participants`                         | List participants                                                                                                                                         | none                   | `ParticipationDto[]`                |
 | PATCH  | `/initiative/participant`                          | Update participant status                                                                                                                                 | `UpdateParticipantDto` | none                                |
-| GET    | `/initiative/applications?pageNum=&pageSize=`      | Volunteer applications                                                                                                                                    | none                   | `PagedModelVolunteerApplicationDto` |
+| GET    | `/initiative/applications?status=&pageNum=&pageSize=` | Volunteer applications on the creator's initiatives with the given `status`: `APPLIED` (default), `APPROVED` or `REJECTED`. Previously only `APPLIED` applications were returned (30 per page) | none                   | `PagedModelVolunteerApplicationDto` |
 | PATCH  | `/initiative/applications/{id}/accept`             | Accept an application. `{id}` is the numeric `applicationId`. The application must be for one of the caller's initiatives                                                                                              | none                   | none                                |
 | PATCH  | `/initiative/applications/{id}/reject`             | Reject an application. `{id}` is the numeric `applicationId`. The application must be for one of the caller's initiatives                                                                                              | none                   | none                                |
 | GET    | `/initiative/donations?status=&pageNum=&pageSize=` | List donations made to account owner initiatives (30 per page). Optional `status` filter. The donor is hidden until the donation is accepted              | none                   | `PagedModelDonationDto`             |
@@ -587,4 +587,4 @@ In the dev environment (`https://dev.givr.ng`), only the two accounts below can 
 | # | `idType` | `idNumber` (NIN) | `firstname` | `lastname` |
 | --- | --- | --- | --- | --- |
 | 1 | `NIN` | 63184876213 | Bunch | Dillon |
-| 2 | `NIN` | 18482561982 | Guion | Audi |
+| 2 | `NIN` | 18482561982 | Guion | Audi |g

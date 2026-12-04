@@ -4,6 +4,7 @@ import com.backend.givr.config.properties.VerificationFeeProperties;
 import com.backend.givr.organization.dtos.CheckoutResponse;
 import com.backend.givr.organization.dtos.UpdateParticipantDto;
 import com.backend.givr.shared.dtos.*;
+import com.backend.givr.shared.enums.ApplicationStatus;
 import com.backend.givr.shared.enums.DonationStatus;
 import com.backend.givr.shared.enums.MediaUploadPurpose;
 import com.backend.givr.shared.enums.ProjectStatus;
@@ -124,10 +125,11 @@ public class IndividualController {
 
     @GetMapping("/initiative/applications")
     public ResponseEntity<PagedModel<VolunteerApplicationDto>> getProjectApplication(@AuthenticationPrincipal SecurityDetails details,
-                                                                               @RequestParam(name = "pageNum", defaultValue = "0") int pageNum,
-                                                                               @RequestParam(name = "pageSize", defaultValue = "30") int pageSize){
+                                                                                     @RequestParam(name = "status", required = false, defaultValue = "APPLIED") ApplicationStatus status,
+                                                                                     @RequestParam(name = "pageNum", defaultValue = "0") int pageNum,
+                                                                                     @RequestParam(name = "pageSize", defaultValue = "30") int pageSize){
         PageRequest request = PageRequest.of(pageNum, pageSize);
-        return ResponseEntity.ok(service.getProjectApplications(details, request));
+        return ResponseEntity.ok(service.getProjectApplications(details, status, request));
     }
 
     @GetMapping("/initiative/donations")

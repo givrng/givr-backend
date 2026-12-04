@@ -64,8 +64,8 @@ public class IndividualService {
         return projectMapper.toInitiative(initiativeService.updateInitiative(projectId, individual, projectRequestDto));
     }
 
-    public PagedModel<VolunteerApplicationDto> getProjectApplications(SecurityDetails details, PageRequest pageRequest) {
-        return initiativeApplicationService.getInitiativeApplications(details.getId(), pageRequest);
+    public PagedModel<VolunteerApplicationDto> getProjectApplications(SecurityDetails details, ApplicationStatus status, PageRequest pageRequest) {
+        return initiativeApplicationService.getInitiativeApplications(details.getId(), status, pageRequest);
     }
 
 

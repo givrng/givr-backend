@@ -204,9 +204,9 @@ public class ApplicationService {
         return repo.findAllByOrganizationAndStatus(organization, status).stream().map(VolunteerApplicationDto::new).toList();
     }
 
-    public PagedModel<VolunteerApplicationDto> getInitiativeApplications(Creator creator, PageRequest pageRequest){
+    public PagedModel<VolunteerApplicationDto> getInitiativeApplications(Creator creator, ApplicationStatus status, PageRequest pageRequest){
         PageRequest request = pageRequest.withSort(Sort.by("appliedAt").descending());
-        Page<ProjectApplication> page = repo.findAllByProjectCreatorAndStatus(creator, ApplicationStatus.APPLIED, request);
+        Page<ProjectApplication> page = repo.findAllByProjectCreatorAndStatus(creator, status, request);
 
         PageImpl<VolunteerApplicationDto> volunteerApplicationDtos = new PageImpl<>(page.getContent().stream().map(VolunteerApplicationDto::new).toList(),
                 page.getPageable(), page.getTotalElements());

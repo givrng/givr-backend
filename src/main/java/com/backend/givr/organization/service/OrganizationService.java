@@ -243,7 +243,8 @@ public class OrganizationService {
         Optional<OrganizationDetails> details = service.getDetails(email);
         if(details.isPresent()) {
             OrganizationDetails organizationDetails = details.get();
-            if(organizationDetails.getAuthProvider()!=AuthProviderType.GOOGLE)
+            log.info("Organization details {} auth provider {}", organizationDetails.getProviderId(), organizationDetails.getAuthProvider());
+            if(organizationDetails.getAuthProvider() == AuthProviderType.LOCAL)
                 emailService.sendOtpTo(email, AccountType.ORGANIZATION, purpose);
             else
                 emailService.sendPasswordChangeNotificationForOauthUser(email);

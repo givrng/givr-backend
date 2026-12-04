@@ -4,10 +4,7 @@ import com.backend.givr.config.properties.VerificationFeeProperties;
 import com.backend.givr.organization.dtos.CheckoutResponse;
 import com.backend.givr.organization.dtos.UpdateParticipantDto;
 import com.backend.givr.shared.dtos.*;
-import com.backend.givr.shared.enums.ApplicationStatus;
-import com.backend.givr.shared.enums.DonationStatus;
-import com.backend.givr.shared.enums.MediaUploadPurpose;
-import com.backend.givr.shared.enums.ProjectStatus;
+import com.backend.givr.shared.enums.*;
 import com.backend.givr.shared.interfaces.SecurityDetails;
 import com.backend.givr.shared.service.CloudinaryService;
 import com.backend.givr.shared.service.InitiativeService;
@@ -101,8 +98,9 @@ public class IndividualController {
     }
 
     @GetMapping("/initiative/participants")
-    public ResponseEntity<List<ParticipationDto>> getProjectParticipants(@AuthenticationPrincipal SecurityDetails details){
-        return ResponseEntity.ok(service.getProjectParticipants(details));
+    public ResponseEntity<List<ParticipationDto>> getProjectParticipants(@AuthenticationPrincipal SecurityDetails details,
+                                                                         @RequestParam(name = "status", defaultValue = "IN_PROGRESS", required = false) ParticipationStatus status){
+        return ResponseEntity.ok(service.getProjectParticipants(details, status));
     }
 
     @PatchMapping("/initiative/participant")

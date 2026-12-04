@@ -31,7 +31,7 @@ public interface ParticipationRepo extends JpaRepository<Participation, Long> {
 
     Page<Participation> findAllByCertificationStatusAndParticipationStatus(CertificationStatus certificationStatus, ParticipationStatus participationStatus, Pageable pageable);
 
-    @Nullable List<Participation> findAllByProjectCreatorIndividual(Volunteer individual);
+    @Nullable List<Participation> findAllByProjectCreatorIndividualAndParticipationStatus(Volunteer individual, ParticipationStatus status);
 
     Optional<Participation> findByIdAndOrganization(Long participationId, Organization organization);
 

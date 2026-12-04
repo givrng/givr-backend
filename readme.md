@@ -323,7 +323,7 @@ Initiative creation and management are for volunteers whose `verificationStatus`
 | GET    | `/initiative/free/initiative/count`                | Number of free publishes the creator has left                                                                                                             | none                   | `FreeInitiativeCount`               |
 | GET    | `/initiative/{initiativeId}/verify/transaction`    | Check the creation-fee payment for an initiative with Paystack and return its status (see Checking payment status)                                       | none                   | `VerificationPaymentDto`            |
 | PATCH  | `/initiative/{initiative}/completed`               | Mark completed                                                                                                                                            | none                   | none                                |
-| GET    | `/initiative/participants`                         | List participants                                                                                                                                         | none                   | `ParticipationDto[]`                |
+| GET    | `/initiative/participants?status=`                 | List participants of the creator's initiatives with the given participation `status`: `IN_PROGRESS` (default), `COMPLETED` or `REJECTED`. Previously the list was not filtered by status | none                   | `ParticipationDto[]`                |
 | PATCH  | `/initiative/participant`                          | Update participant status                                                                                                                                 | `UpdateParticipantDto` | none                                |
 | GET    | `/initiative/applications?status=&pageNum=&pageSize=` | Volunteer applications on the creator's initiatives with the given `status`: `APPLIED` (default), `APPROVED` or `REJECTED`. Previously only `APPLIED` applications were returned (30 per page) | none                   | `PagedModelVolunteerApplicationDto` |
 | PATCH  | `/initiative/applications/{id}/accept`             | Accept an application. `{id}` is the numeric `applicationId`. The application must be for one of the caller's initiatives                                                                                              | none                   | none                                |
@@ -587,4 +587,4 @@ In the dev environment (`https://dev.givr.ng`), only the two accounts below can 
 | # | `idType` | `idNumber` (NIN) | `firstname` | `lastname` |
 | --- | --- | --- | --- | --- |
 | 1 | `NIN` | 63184876213 | Bunch | Dillon |
-| 2 | `NIN` | 18482561982 | Guion | Audi |g
+| 2 | `NIN` | 18482561982 | Guion | Audi |

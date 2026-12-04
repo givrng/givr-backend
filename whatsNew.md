@@ -73,6 +73,7 @@ Both need the caller's normal auth and take no parameters. Don't show donation c
 ### 6. New `status` filters
 - `GET /organization/projects/applicants?status=` accepts `APPLIED` (default), `APPROVED` or `REJECTED`. The default matches the old behavior, so existing calls still work.
 - `GET /individual/initiative/applications?status=&pageNum=&pageSize=` accepts `APPLIED` (default), `APPROVED` or `REJECTED`. The default matches the old behavior, so existing calls still work; pass `status` to list approved or rejected applications. Page size is still 30 by default.
+- `GET /individual/initiative/participants?status=` accepts `IN_PROGRESS` (default), `COMPLETED` or `REJECTED`. **This is a behavior change:** the list used to return participants of every status. Without `status` you now get only `IN_PROGRESS`, so call it once per status for any tab or view that shows completed or rejected participants. It is not paged.
 - `GET /organization/projects/participants?status=&pageNumber=&pageSize=` accepts `IN_PROGRESS` (default), `COMPLETED` or `REJECTED`. **This is a behavior change:** the list used to return participants of every status. Without `status` you now get only `IN_PROGRESS`, so call it once per status for any tab or view that shows completed or rejected participants.
 
 ### 7. Changed behavior: accept and reject check ownership

@@ -89,8 +89,8 @@ public class IndividualService {
         participationService.changeIndParticipationStatus(payload.id(), individual, payload.status());
     }
 
-    public @Nullable List<ParticipationDto> getProjectParticipants(SecurityDetails details) {
-        return participationService.getParticipantsByIndividualId(details.getId());
+    public @Nullable List<ParticipationDto> getProjectParticipants(SecurityDetails details, ParticipationStatus status) {
+        return participationService.getParticipantsByIndividualId(details.getId(), status);
     }
 
     public void markInitiativeComplete(Long projectId, String id) {

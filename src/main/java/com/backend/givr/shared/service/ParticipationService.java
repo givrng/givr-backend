@@ -232,8 +232,8 @@ public class ParticipationService {
         return new PagedModel<>(participation.map(mapper::toParticipationDto));
     }
 
-    public @Nullable List<ParticipationDto> getParticipantsByIndividualId(String individualId) {
+    public @Nullable List<ParticipationDto> getParticipantsByIndividualId(String individualId, ParticipationStatus status) {
         Volunteer individual = em.getReference(Volunteer.class, individualId);
-        return mapper.toParticipationDto(repo.findAllByProjectCreatorIndividual(individual));
+        return mapper.toParticipationDto(repo.findAllByProjectCreatorIndividualAndParticipationStatus(individual, status));
     }
 }

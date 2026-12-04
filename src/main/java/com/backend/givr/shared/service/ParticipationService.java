@@ -166,11 +166,7 @@ public class ParticipationService {
     @Async
     @Transactional
     public void markProjectCompleted(Long projectId, Organization organization){
-        Project project = projectService.getProject(projectId);
-
-        if(!project.getOrganization().equals(organization) && !project.getCreator().getOrganization().equals(organization))
-            throw new EntityNotFoundException("BaseProject not found for organization "+ organization.getOrganizationId());
-
+        Project project = projectService.getProject(projectId, organization);
         markProjectCompleted(project);
     }
 

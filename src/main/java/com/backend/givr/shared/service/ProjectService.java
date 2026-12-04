@@ -92,6 +92,11 @@ public class ProjectService {
         return repo.findByProjectIdAndStatusNot(projectId, ProjectStatus.DRAFT).orElseThrow(()->new EntityNotFoundException("Project does not exist"));
     }
 
+    public Project getProject(Long projectId, Organization organization){
+        return repo.findByProjectIdAndOrganizationAndStatusNot(projectId, organization, ProjectStatus.DRAFT)
+                .orElseThrow(()-> new EntityNotFoundException("Project does not exist or belong to organization"));
+    }
+
     public String getProjectTitle(Long projectId) {
 
         String cached = (String) redisTemplate.opsForValue()

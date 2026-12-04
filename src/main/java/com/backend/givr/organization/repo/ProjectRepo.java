@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -60,4 +61,14 @@ public interface ProjectRepo extends JpaRepository<Project, Long> {
     long countByCreatorAndReviewStatus(Creator creator, ReviewStatus reviewStatus);
 
     long countByOrganizationAndStatus(Organization organization, ProjectStatus projectStatus);
+
+    @Query("""
+            SELECT p from Project p
+            LEFT JOIN p.creator c
+            where p.projectId = :projectId
+            AND ( c.organization = :organization OR p.organization=:organization)
+            AND p.status <> :status
+            
+            """)
+    Optional<Project> findByProjectIdAndOrganizationAndStatusNot(@Param("projectId") Long projectId, @Param("organization") Organization organization, @Param("status") ProjectStatus projectStatus);
 }

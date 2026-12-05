@@ -1,6 +1,5 @@
 package com.backend.givr.volunteer.controllers;
 
-import com.backend.givr.config.properties.VerificationFeeProperties;
 import com.backend.givr.organization.dtos.CheckoutResponse;
 import com.backend.givr.organization.dtos.UpdateParticipantDto;
 import com.backend.givr.shared.dtos.*;
@@ -11,19 +10,16 @@ import com.backend.givr.shared.service.InitiativeService;
 import com.backend.givr.volunteer.dtos.FreeInitiativeCount;
 import com.backend.givr.volunteer.service.IndividualService;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.URI;
 import java.util.List;
 
 @RestController

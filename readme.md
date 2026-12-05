@@ -119,8 +119,8 @@ Every verification initialization requires a `callbackUrl`, for volunteers and o
 The volunteer pays a verification fee, then the ID is checked automatically with the ID provider (QoreID).
 
 1. Log in as the volunteer and collect the ID details. The names must match the ID.
-2. Optional: get an upload signature (`GET /volunteer/media/upload/signature`), upload a photo, and send its URL as `individualLogo`.
-3. Call `POST /volunteer/profile/initiate/verification` with a `VolunteerVerificationDto`, including a `callbackUrl` (see above). The server saves a verification session and returns `{ "checkoutUrl": "..." }`.
+2. Get an upload signature (`GET /volunteer/media/upload/signature`), upload a profile photo, and send its URL as `profileUrl`. It is required, and the server also saves it as the volunteer's profile picture. `individualLogo` is a separate field and stays optional.
+3. Call `POST /volunteer/profile/initiate/verification` with a `VolunteerVerificationDto`, including a `profileUrl` (step 2) and a `callbackUrl` (see above). The server saves a verification session and returns `{ "checkoutUrl": "..." }`.
 4. Send the user to `checkoutUrl` to pay. The fee amount is set in server configuration. After checkout, the user is redirected to `callbackUrl`.
 5. Once payment is confirmed, the backend runs the ID check asynchronously. A successful QoreID response marks both the session and the volunteer `VERIFIED`.
 6. Poll `GET /volunteer/profile` and read `verificationStatus`. It is absent before the first attempt, and `VERIFIED` is the only value that unlocks initiatives.
@@ -158,6 +158,7 @@ Content-Type: application/json
   "middleName": "Chioma",
   "lastname": "Obi",
   "dateOfBirth": "1995-04-12",
+  "profileUrl": "https://res.cloudinary.com/example/image/upload/ada.jpg",
   "callbackUrl": "https://app.example.com/verification/complete"
 }
 ```
@@ -461,7 +462,7 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 
 **UpdateVolunteerDto**: `firstname`, `middleName`, `lastname`, `profileUrl`, `phoneNumber` (11-16), `skills[]`, `location` (`LocationDto`), `email`.
 
-**VolunteerVerificationDto** (required: `firstname`, `lastname`, `idType`, `idNumber`, `callbackUrl`) `idType` (`DL` or `NIN`; see section 3), `idNumber`, `firstname`, `middleName`, `lastname`, `dateOfBirth` (date; stored but not sent to the ID provider), `individualLogo`, `callbackUrl` (valid URL the user is redirected to after payment; see section 3).
+**VolunteerVerificationDto** (required: `firstname`, `lastname`, `idType`, `idNumber`, `profileUrl`, `callbackUrl`) `idType` (`DL` or `NIN`; see section 3), `idNumber`, `firstname`, `middleName`, `lastname`, `dateOfBirth` (date; stored but not sent to the ID provider), `individualLogo`, `profileUrl` (valid URL of the volunteer's profile photo; saved as the volunteer's `profileUrl` each time verification is initiated), `callbackUrl` (valid URL the user is redirected to after payment; see section 3).
 
 **OrganizationUpdateDto**: `name`, `category[]`, `location`, `profileUrl`, `status`, `cacRegNumber`, `description`, `website`, `address`, `cacDocUrl`, `email`, `contactFirstname`, `contactLastname`, `contactMiddleName`, `contactPersonProfileUrl`, `dateOfBirth`, `phoneNumber` (11-13), `contactVerification` (`idType`, `idNumber`, `usrImgUrl`), `callbackUrl` (required to initialize verification with `POST /organization/verification/initiate`; must be a valid URL; see section 3).
 

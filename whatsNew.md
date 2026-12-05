@@ -1,4 +1,4 @@
-## What's new for frontend (initiative payments, resources, stats and filters)
+## What's new for frontend (initiative payments, resources, stats, filters and verification)
 
 ### 1. New endpoint: check payment status
 `GET /individual/initiative/{initiativeId}/verify/transaction`
@@ -84,7 +84,14 @@ These now only work on applications that belong to the caller:
 
 Normal flows are unaffected, because the IDs come from the caller's own applicant lists. Handle the failure case rather than assuming success.
 
+### 8. Changed request: `profileUrl` is now required for volunteer verification
+`POST /volunteer/profile/initiate/verification` now requires `profileUrl` in the `VolunteerVerificationDto` body, a valid URL of the volunteer's profile photo. Requests without it fail validation, so update the verification form before this ships.
+
+- Get an upload signature with `GET /volunteer/media/upload/signature`, upload the photo, and send the resulting URL as `profileUrl`.
+- The server also saves it as the volunteer's `profileUrl`, so it replaces any existing profile picture each time verification is initiated.
+- `individualLogo` is a separate field and is still optional.
+
 ### Where to find the details
-The README has these in section 5 (organization endpoints and the ownership note), section 6 (initiative endpoints, publishing and "Checking payment status") and section 9 (models and enums, including `ProjectStats`).
+The README has these in section 3 (volunteer verification), section 5 (organization endpoints and the ownership note), section 6 (initiative endpoints, publishing and "Checking payment status") and section 9 (models and enums, including `ProjectStats`).
 
 Two things I can't confirm from here. `InitiativeResourceResponseDto` (the resources endpoint response) is described only as items, services and media, because I haven't seen its fields. The `amount` semantic is documented as naira, but I haven't verified what it shows while the payment is unpaid, so check that before you send this on.

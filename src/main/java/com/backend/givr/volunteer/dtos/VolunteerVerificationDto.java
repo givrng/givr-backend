@@ -8,5 +8,5 @@ import org.hibernate.validator.constraints.URL;
 import java.time.LocalDate;
 
 public record VolunteerVerificationDto(@NotNull(message = "Id type is required") IDType idType, @NotBlank(message = "IdNumber is required") String idNumber, @NotBlank String firstname,
-                                       String middleName, @NotBlank String lastname, LocalDate dateOfBirth, String individualLogo, @NotBlank @URL String callbackUrl) {
+                                       String middleName, @NotBlank String lastname, LocalDate dateOfBirth, String individualLogo,@NotBlank @URL String profileUrl, @NotBlank @URL String callbackUrl) {
 }

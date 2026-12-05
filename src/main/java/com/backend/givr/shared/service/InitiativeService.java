@@ -327,7 +327,7 @@ public class InitiativeService {
         Creator creator = creatorService.getCreatorByIndividualId(details.getId());
         var pendingDonations = donationRepo.countByItemInitiativeCreatorAndStatus(creator, DonationStatus.Pending_acceptance);
         var acceptedDonations = donationRepo.countByItemInitiativeCreatorAndStatus(creator, DonationStatus.Promised_Accepted);
-        var publishableProjects = projectRepo.countByCreatorAndReviewStatus(creator, ReviewStatus.Approved);
+        var publishableProjects = projectRepo.countByCreatorAndReviewStatusAndStats(creator, ReviewStatus.Approved, ProjectStatus.DRAFT);
         var pendingApplications = projectApplicationRepo.countByProjectCreatorAndStatus(creator, ApplicationStatus.APPLIED);
 
         return new ProjectStats(

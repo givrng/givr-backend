@@ -58,7 +58,7 @@ public interface ProjectRepo extends JpaRepository<Project, Long> {
 
     Optional<Project> findByProjectIdAndStatusNot(Long projectId, ProjectStatus status);
 
-    long countByCreatorAndReviewStatusAndStats(Creator creator, ReviewStatus reviewStatus, ProjectStatus status);
+    long countByCreatorAndReviewStatusAndStatus(Creator creator, ReviewStatus reviewStatus, ProjectStatus status);
 
     long countByOrganizationAndStatus(Organization organization, ProjectStatus projectStatus);
 

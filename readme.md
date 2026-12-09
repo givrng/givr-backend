@@ -118,14 +118,27 @@ Every verification initialization requires a `callbackUrl`, for volunteers and o
 
 The volunteer pays a verification fee, then the ID is checked automatically with the ID provider (QoreID).
 
-1. Log in as the volunteer and collect the ID details. The names must match the ID.
+1. Log in as the volunteer and collect the ID details and bio data (date of birth, gender, education level and employment level; see "Bio data" below). The names must match the ID.
 2. Get an upload signature (`GET /volunteer/media/upload/signature`), upload a profile photo, and send its URL as `profileUrl`. It is required, and the server also saves it as the volunteer's profile picture. `individualLogo` is a separate field and stays optional.
-3. Call `POST /volunteer/profile/initiate/verification` with a `VolunteerVerificationDto`, including a `profileUrl` (step 2) and a `callbackUrl` (see above). The server saves a verification session and returns `{ "checkoutUrl": "..." }`.
+3. Call `POST /volunteer/profile/initiate/verification` with a `VolunteerVerificationDto`, including the bio data, a `profileUrl` (step 2) and a `callbackUrl` (see above). All of these are required. The server saves a verification session and returns `{ "checkoutUrl": "..." }`.
 4. Send the user to `checkoutUrl` to pay. The fee amount is set in server configuration. After checkout, the user is redirected to `callbackUrl`.
-5. Once payment is confirmed, the backend runs the ID check asynchronously. A successful QoreID response marks both the session and the volunteer `VERIFIED`.
+5. Once payment is confirmed, the backend runs the ID check asynchronously. A successful QoreID response marks both the session and the volunteer `VERIFIED`, and copies the session's date of birth, gender, education level and employment level onto the volunteer.
 6. Poll `GET /volunteer/profile` and read `verificationStatus`. It is absent before the first attempt, and `VERIFIED` is the only value that unlocks initiatives.
 
-Calling the endpoint again before payment completes returns a fresh `checkoutUrl`, created with the `callbackUrl` from the new request. Once a payment exists and the volunteer already has a `verificationStatus`, the call fails with "Verification has been paid for, await verification update from admin".
+Calling the endpoint again before payment completes returns a fresh `checkoutUrl`, created with the `callbackUrl` from the new request. The new request also replaces the session's names, `individualLogo` and bio data. Once a payment exists and the volunteer already has a `verificationStatus`, the call fails with "Verification has been paid for, await verification update from admin".
+
+#### Bio data
+
+These fields are required in the `VolunteerVerificationDto`. Enum values are case-sensitive; send them exactly as listed.
+
+| Field | Values |
+| --- | --- |
+| `dateOfBirth` | A date, `YYYY-MM-DD` |
+| `gender` | `Male`, `Female` |
+| `educationLevel` | `Basic`, `Secondary`, `OND_HND`, `BSC`, `MASTERS`, `Doctorate` |
+| `employmentLevel` | `Employed`, `Self_Employed`, `Entrepreneur`, `Student`, `Unemployed`, `Retired` |
+
+They are stored on the verification session when the request is made. They are copied onto the volunteer (as `dob`, `gender`, `educationLevel` and `employmentLevel`) only when verification succeeds. They are not part of `VolunteerProfile`, so `GET /volunteer/profile` does not return them. `profileUrl` is different: it is saved on the volunteer as soon as the request is made.
 
 ### Organization verification
 
@@ -158,6 +171,9 @@ Content-Type: application/json
   "middleName": "Chioma",
   "lastname": "Obi",
   "dateOfBirth": "1995-04-12",
+  "gender": "Female",
+  "educationLevel": "BSC",
+  "employmentLevel": "Self_Employed",
   "profileUrl": "https://res.cloudinary.com/example/image/upload/ada.jpg",
   "callbackUrl": "https://app.example.com/verification/complete"
 }
@@ -182,7 +198,7 @@ Prefix: `/v1/api/volunteer`
 | GET | `/profile` | Get own profile | none | `VolunteerProfile` |
 | PATCH | `/profile` | Update profile | `UpdateVolunteerDto` | `VolunteerProfile` |
 | GET | `/profile/image?userId=` | Get a profile image URL | query `userId` (required) | URL string |
-| POST | `/profile/initiate/verification` | Start ID verification; returns a checkout/verification URL. `callbackUrl` is required (section 3) | `VolunteerVerificationDto` | `CheckoutResponse` |
+| POST | `/profile/initiate/verification` | Start ID verification; returns a checkout/verification URL. `callbackUrl`, `profileUrl`, `dateOfBirth`, `gender`, `educationLevel` and `employmentLevel` are required (section 3) | `VolunteerVerificationDto` | `CheckoutResponse` |
 | GET | `/dashboard` | Dashboard summary | none | `VolunteerDashboard` |
 | GET | `/media/upload/signature` | Signed params for direct media upload (cloud storage) | none | `MediaUploadResponse` |
 
@@ -462,7 +478,7 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 
 **UpdateVolunteerDto**: `firstname`, `middleName`, `lastname`, `profileUrl`, `phoneNumber` (11-16), `skills[]`, `location` (`LocationDto`), `email`.
 
-**VolunteerVerificationDto** (required: `firstname`, `lastname`, `idType`, `idNumber`, `profileUrl`, `callbackUrl`) `idType` (`DL` or `NIN`; see section 3), `idNumber`, `firstname`, `middleName`, `lastname`, `dateOfBirth` (date; stored but not sent to the ID provider), `individualLogo`, `profileUrl` (valid URL of the volunteer's profile photo; saved as the volunteer's `profileUrl` each time verification is initiated), `callbackUrl` (valid URL the user is redirected to after payment; see section 3).
+**VolunteerVerificationDto** (required: `firstname`, `lastname`, `idType`, `idNumber`, `dateOfBirth`, `gender`, `educationLevel`, `employmentLevel`, `profileUrl`, `callbackUrl`) `idType` (`DL` or `NIN`; see section 3), `idNumber`, `firstname`, `middleName`, `lastname`, `dateOfBirth` (date, `YYYY-MM-DD`; required, and not sent to the ID provider), `gender`, `educationLevel`, `employmentLevel` (enums; see "Bio data" in section 3), `individualLogo`, `profileUrl` (valid URL of the volunteer's profile photo; saved as the volunteer's `profileUrl` each time verification is initiated), `callbackUrl` (valid URL the user is redirected to after payment; see section 3).
 
 **OrganizationUpdateDto**: `name`, `category[]`, `location`, `profileUrl`, `status`, `cacRegNumber`, `description`, `website`, `address`, `cacDocUrl`, `email`, `contactFirstname`, `contactLastname`, `contactMiddleName`, `contactPersonProfileUrl`, `dateOfBirth`, `phoneNumber` (11-13), `contactVerification` (`idType`, `idNumber`, `usrImgUrl`), `callbackUrl` (required to initialize verification with `POST /organization/verification/initiate`; must be a valid URL; see section 3).
 
@@ -554,6 +570,9 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 | `role` | `ORGANIZATION`, `VOLUNTEER`, `ADMIN` |
 | Admin `role` | `SUPER_ADMIN`, `ADMIN` |
 | `idType` | `DL`, `NIN` (only these two are accepted) |
+| `gender` | `Male`, `Female` |
+| `educationLevel` | `Basic`, `Secondary`, `OND_HND`, `BSC`, `MASTERS`, `Doctorate` |
+| `employmentLevel` | `Employed`, `Self_Employed`, `Entrepreneur`, `Student`, `Unemployed`, `Retired` |
 | `applicationType` | `Items_Only`, `Items_and_time`, `Time`, `Regular` |
 | Resource `type` | `Organization`, `Individual` |
 | Resource `kind` | `ITEM`, `SERVICE` |
@@ -578,6 +597,7 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 - Flyway migration `V6__update_givr_transaction_transaction_type_check.sql` replaces the check constraint on `givr_transaction.transaction_type` so it also allows `INITIATIVE_CREATION`. Run it before deploying; recording a paid initiative creation fee needs it.
 - Configuration: the single `givr.verification.amount` setting is replaced by separate fees for organization verification, individual verification and initiative creation (bound to `VerificationFeeProperties` under `givr.verification`). `givr.creator.individual.freeProjectCount` sets how many free publishes each individual creator gets. Dev values in `application.yml`: organization verification 2000.00, individual verification 3000.00, initiative creation 3000.00, 1 free publish. These values are also returned by `GET /public/payments/fees`.
 - The refresh-token cookie now carries the configured `tokenDomain` as its `Domain` attribute. Set it for each environment.
+- Volunteer verification bio data needs new columns: `gender`, `education_level` and `employment_level` on `volunteer_verification_session`, and `gender`, `education_level`, `employment_level` and `dob` on `volunteer` (column names assume the default naming strategy). All are nullable, so existing rows are unaffected, but verification sessions and volunteers created before this change have no bio data.
 - Initiative payment verification: a scheduled job runs every 2 minutes and re-checks initiative creation payments that are `PENDING` or `ONGOING` and were created in the last 30 minutes, alongside the Paystack webhook. Scheduling must be enabled in the application.
 - Schema changes to apply before deploying: new columns `verification_payment.authorization_url` and `volunteer_verification_session.checkout_url`; a unique constraint on `givr_transaction.transaction_ref` (remove any duplicate rows first or it will fail); and, if the status columns of verification payments and project payment receipts carry check constraints, allow the new `ONGOING` value.
 

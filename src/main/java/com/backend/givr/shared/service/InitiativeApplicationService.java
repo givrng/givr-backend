@@ -151,7 +151,7 @@ public class InitiativeApplicationService {
                 // Notify user of donation
                 try{
                     emailService.sendInitiativeContributionConfirmed(volunteer.getFirstname(),
-                            donation.getItem().getInitiative().getTitle(), donation.getItem().getResource().getName(), statusName, "",
+                            donation.getItem().getInitiative().getTitle(), donation.getItem().getResource().getName(), statusName, donation.getItem().getInitiative().getShareableLink(),
                             volunteer.getEmail());
                 }catch (RuntimeException e){
                     log.error("Failed to notify user of promise fulfilled because {}", e.getLocalizedMessage());

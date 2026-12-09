@@ -95,6 +95,8 @@ qore:
 client:
   app:
     baseUrl: ${CLIENT_BASE_URL}
+    supportUrl: ${SUPPORT_URL:}
+    preferencesUrl: ${PREFERENCE_URL:}
 jwt:
   secret: ${JWT_SECRET}
 OTP:

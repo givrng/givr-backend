@@ -183,7 +183,7 @@ public class ParticipationService {
                 .delayElements(Duration.ofMillis(200))
                 .doOnNext(p->{
                     if(project instanceof Initiative initiative)
-                        emailService.sendInitiativeCompleted(p.getVolunteer().getFirstname(), project.getTitle(), "", p.getVolunteer().getEmail());
+                        emailService.sendInitiativeCompleted(p.getVolunteer().getFirstname(), project.getTitle(), project.getShareableLink(), p.getVolunteer().getEmail());
                     else
                         emailService.sendParticipationUpdate(p.getVolunteer(), project, ParticipationStatus.COMPLETED);
 

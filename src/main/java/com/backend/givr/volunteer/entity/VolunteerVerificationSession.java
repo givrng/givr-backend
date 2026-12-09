@@ -1,8 +1,6 @@
 package com.backend.givr.volunteer.entity;
 
-import com.backend.givr.shared.enums.IDType;
-import com.backend.givr.shared.enums.ReviewStatus;
-import com.backend.givr.shared.enums.VerificationStatus;
+import com.backend.givr.shared.enums.*;
 import com.backend.givr.volunteer.dtos.VolunteerVerificationDto;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -48,6 +46,12 @@ public class VolunteerVerificationSession {
     private String remark;
     private LocalDate dateOfBirth;
     @Enumerated(EnumType.STRING)
+    private Gender gender;
+    @Enumerated(EnumType.STRING)
+    private EmploymentLevel employmentLevel;
+    @Enumerated(EnumType.STRING)
+    private EducationLevel educationLevel;
+    @Enumerated(EnumType.STRING)
     private VerificationStatus verificationStatus;
 
     public VolunteerVerificationSession(VolunteerVerificationDto verificationDto, Volunteer volunteer){
@@ -61,6 +65,9 @@ public class VolunteerVerificationSession {
         this.reviewStatus = ReviewStatus.Pending;
         this.individualLogo = verificationDto.individualLogo();
         this.dateOfBirth = verificationDto.dateOfBirth();
+        this.gender = verificationDto.gender();
+        this.educationLevel = verificationDto.educationLevel();
+        this.employmentLevel = verificationDto.employmentLevel();
     }
 
     public void update(VolunteerVerificationDto verificationDto){
@@ -72,5 +79,8 @@ public class VolunteerVerificationSession {
         this.middleName = verificationDto.middleName();
         this.individualLogo = verificationDto.individualLogo();
         this.dateOfBirth = verificationDto.dateOfBirth();
+        this.gender = verificationDto.gender();
+        this.educationLevel = verificationDto.educationLevel();
+        this.employmentLevel = verificationDto.employmentLevel();
     }
 }

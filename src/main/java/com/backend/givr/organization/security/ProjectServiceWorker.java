@@ -165,7 +165,7 @@ public class ProjectServiceWorker {
         return genericBatchSend(volunteers, (firstname, email)->
                 emailService.sendUpcomingInitiativeReminder(firstname, project.getTitle(),
                         project.getStartDate().format(DateTimeFormatter.ISO_LOCAL_DATE),
-                        String.format("%s, %s", project.getAddress(), project.getLocation().getState()), "", email));
+                        String.format("%s, %s", project.getAddress(), project.getLocation().getState()), project.getShareableLink(), email));
     }
 
     public Mono<Void> sendProjectListing(Project project) {

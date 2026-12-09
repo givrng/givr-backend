@@ -138,7 +138,7 @@ public class ApplicationService {
                     emailService.sendApplicationApproved(application.getVolunteer().getFirstname(), project.getTitle(),
                         name,address, application.getEmail());
                 else emailService.sendInitiativeApplicationAccepted(application.getVolunteer().getFirstname(), project.getTitle(), project.getStartDate(),
-                        "", application.getEmail());
+                        project.getShareableLink(), application.getEmail());
             }
             case REJECTED -> {
                 String name = project.getOrganizerName();

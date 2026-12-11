@@ -23,6 +23,7 @@ public class VolunteerVerificationSessionDto {
     private String individualLogo;
     private String remark;
     private LocalDate dateOfBirth;
+    private String profileUrl;
     private VerificationStatus verificationStatus;
 
     public VolunteerVerificationSessionDto(VolunteerVerificationSession session){
@@ -33,6 +34,7 @@ public class VolunteerVerificationSessionDto {
         this.middleName = session.getMiddleName();
         this.lastname = session.getLastname();
         this.dateOfBirth = session.getDateOfBirth();
+        this.profileUrl = session.getProfileUrl();
         this.verificationStatus = session.getVerificationStatus();
         this.individualLogo = session.getIndividualLogo();
     }

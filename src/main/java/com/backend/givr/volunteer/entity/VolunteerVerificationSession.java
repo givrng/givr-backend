@@ -49,6 +49,7 @@ public class VolunteerVerificationSession {
     private Gender gender;
     @Enumerated(EnumType.STRING)
     private EmploymentLevel employmentLevel;
+    private String profileUrl;
     @Enumerated(EnumType.STRING)
     private EducationLevel educationLevel;
     @Enumerated(EnumType.STRING)
@@ -78,6 +79,7 @@ public class VolunteerVerificationSession {
         this.lastname = verificationDto.lastname();
         this.middleName = verificationDto.middleName();
         this.individualLogo = verificationDto.individualLogo();
+        this.profileUrl = verificationDto.profileUrl();
         this.dateOfBirth = verificationDto.dateOfBirth();
         this.gender = verificationDto.gender();
         this.educationLevel = verificationDto.educationLevel();

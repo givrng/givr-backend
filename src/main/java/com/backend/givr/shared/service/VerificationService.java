@@ -131,7 +131,6 @@ public class VerificationService {
             session.update(verificationDto);
         }else session = new VolunteerVerificationSession(verificationDto, volunteer);
 
-        volunteer.setProfileUrl(verificationDto.profileUrl());
         volunteerVerificationSessionService.save(session);
 
         return processCheckoutUrl(volunteer, amount, description, verificationDto.callbackUrl());

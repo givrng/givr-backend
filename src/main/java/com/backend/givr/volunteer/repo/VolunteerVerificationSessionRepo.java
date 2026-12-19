@@ -46,7 +46,7 @@ public interface VolunteerVerificationSessionRepo extends JpaRepository<Voluntee
         JOIN vp.volunteer v
         WHERE v.verificationStatus IS NOT NULL
     """, countQuery = """
-            SELECT vp
+            SELECT count(vp)
         FROM VolunteerVerificationSession vp
         JOIN vp.volunteer v
         WHERE v.verificationStatus IS NOT NULL

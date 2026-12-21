@@ -138,6 +138,14 @@ public class ThymeleafTemplateService {
         return engine.process("email/verificationUpdate", context);
     }
 
+
+    public String individualVerificationSuccess(@NotBlank String firstname) {
+        Context context = new Context();
+        context.setVariable("recipientName", firstname);
+        return renderInitiative("individual-account-verified", context);
+    }
+
+
     public String projectCard(String title, String description, String cardUrl, String clientUrl, String projectUrl){
         Context context = new Context();
         context.setVariable("projectTitle", title);

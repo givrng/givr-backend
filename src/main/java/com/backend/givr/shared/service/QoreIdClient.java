@@ -158,7 +158,6 @@ public class QoreIdClient implements VerificationClient {
 
         }catch (HttpClientErrorException e){
             String responseBody = e.getResponseBodyAsString();
-            System.out.println(responseBody);
             Map<String, Object> errBody= mapper.readValue(responseBody, Map.class);
             String msg = (String) errBody.get("message");
 

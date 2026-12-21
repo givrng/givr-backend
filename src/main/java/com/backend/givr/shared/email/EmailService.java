@@ -296,6 +296,12 @@ public class EmailService {
     }
 
     @Async
+    public void sendIndividualAccountVerified(@NotBlank String firstname, String email) {
+        String html = emailTemplateService.individualVerificationSuccess(firstname);
+        sendEmail(html, email, "Your Givr Individual Access is now active! 💙");
+    }
+
+    @Async
     public void sendProjectReviewStatusUpdate(@NotBlank String name, String email, ReviewStatus reviewStatus, String reason){
         String html = emailTemplateService.projectReviewUpdate(name, reviewStatus, reason);
         sendEmail(html, email, "Your project review update");

@@ -4,6 +4,7 @@ import com.backend.givr.organization.entity.VerificationPayment;
 import com.backend.givr.shared.email.EmailService;
 
 import com.backend.givr.shared.entity.OrganizationVerificationSession;
+import com.backend.givr.shared.enums.VerificationStatus;
 import com.backend.givr.shared.repo.OrganizationVerificationSessionRepo;
 
 import com.backend.givr.volunteer.entity.VolunteerVerificationSession;
@@ -61,12 +62,7 @@ public class VerificationWorker {
     public void verifyVolunteer(VolunteerVerificationSession verificationSession, VerificationPayment payment) {
         try{
             verifyVolunteer(verificationSession);
-            try{
-                emailService.sendOnboardingPaymentConfirmed(verificationSession.getFirstname(),
-                        payment.getAmount().toPlainString(), payment.getTransactionRef(), "", verificationSession.getVolunteer().getEmail());
-            }catch (RuntimeException e){
-                log.error("Failed to send onboarding notification because {}", e.getLocalizedMessage());
-            }
+
         } catch (JsonProcessingException e) {
             logger.error("Volunteer verification for {} failed because of {}", verificationSession.getVerificationSessionId(), e.getLocalizedMessage());
 
@@ -78,8 +74,12 @@ public class VerificationWorker {
 
     public void verifyVolunteer(VolunteerVerificationSession verificationSession) throws JsonProcessingException {
         verificationClient.verifyVolunteer(verificationSession);
+        VerificationStatus status = verificationSession.getVerificationStatus();
+        if(status == VerificationStatus.VERIFIED)
+            emailService.sendIndividualAccountVerified(verificationSession.getFirstname(), verificationSession.getVolunteer().getEmail());
         volunteerRepo.save(verificationSession.getVolunteer());
         volunteerVerificationSessionRepo.save(verificationSession);
+
     }
 
 }

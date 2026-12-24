@@ -189,7 +189,11 @@ public class AdminService {
         try{
             if(reviewDto.isApproved())
                 verificationWorker.verifyVolunteer(session);
-
+            else {
+                session.setReviewStatus(ReviewStatus.Rejected);
+                session.getVolunteer().setVerificationStatus(VerificationStatus.UNVERIFIED);
+                session.setReview(reviewDto.reason());
+            }
             emailService.sendVerificationStatusUpdate(session.getFirstname(), session.getVolunteer().getEmail(),
                     session.getReviewStatus(), session.getReview());
         } catch (JsonProcessingException | RuntimeException e) {

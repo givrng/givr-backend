@@ -37,5 +37,6 @@ public class VolunteerVerificationSessionDto {
         this.profileUrl = session.getProfileUrl();
         this.verificationStatus = session.getVerificationStatus();
         this.individualLogo = session.getIndividualLogo();
+        this.remark = session.getRemark();
     }
 }

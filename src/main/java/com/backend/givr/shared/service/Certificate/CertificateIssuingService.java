@@ -5,6 +5,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 
 @Service
 public class CertificateIssuingService {
@@ -13,7 +17,13 @@ public class CertificateIssuingService {
 
     @Async
     public void issueBatchCertificates(BatchCertificateRequest request){
+        // New
+//        try(ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()){
+//            request.participants().forEach(participantId ->
+//                    executor.submit(()-> service.generateCertificate(participantId)));
+//        }
 
+        // Old
         for (Long participantId: request.participants()){
             service.generateCertificate(participantId);
             try{

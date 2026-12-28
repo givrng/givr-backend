@@ -14,6 +14,9 @@ springdoc:
     path: /api-docs
     enabled: ${SWAGGER_DOCS_ENABLED}
 spring:
+  threads:
+    virtual:
+      enabled: true
   flyway:
     enabled: ${FLYWAY_ENABLED}
     baseline-on-migrate: true

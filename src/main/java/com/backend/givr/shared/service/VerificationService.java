@@ -116,13 +116,13 @@ public class VerificationService {
 
         IDType type = verificationDto.idType();
         String number = verificationDto.idNumber().toUpperCase().trim();
-        Optional<VolunteerVerificationSession> optionalVerificationSession = volunteerVerificationSessionService.findByIdTypAndNumber(type, number);
+//        Optional<VolunteerVerificationSession> optionalVerificationSession = volunteerVerificationSessionService.findByIdTypAndNumber(type, number);
 
         String description = String.format("Verification of %s account", volunteer.getVolunteerId());
-        if(optionalVerificationSession.isPresent() && volunteer.getVerificationStatus() != null){
-            throw new VerificationPaymentProcessedException("Verification has been paid for, await verification update from admin");
-        }else if(optionalVerificationSession.isPresent())
-            return processCheckoutUrl(volunteer, amount,description, verificationDto.callbackUrl());
+//        if(optionalVerificationSession.isPresent() && volunteer.getVerificationStatus() != null){
+//            throw new VerificationPaymentProcessedException("Verification has been paid for, await verification update from admin");
+//        }else if(optionalVerificationSession.isPresent())
+//            return processCheckoutUrl(volunteer, amount,description, verificationDto.callbackUrl());
 
         var volunteerSession = volunteerVerificationSessionService.getVerificationSessionByVolunteer(volunteer);
         VolunteerVerificationSession session;

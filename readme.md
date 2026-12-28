@@ -118,14 +118,27 @@ Every verification initialization requires a `callbackUrl`, for volunteers and o
 
 The volunteer pays a verification fee, then the ID is checked automatically with the ID provider (QoreID).
 
-1. Log in as the volunteer and collect the ID details. The names must match the ID.
-2. Optional: get an upload signature (`GET /volunteer/media/upload/signature`), upload a photo, and send its URL as `individualLogo`.
-3. Call `POST /volunteer/profile/initiate/verification` with a `VolunteerVerificationDto`, including a `callbackUrl` (see above). The server saves a verification session and returns `{ "checkoutUrl": "..." }`.
+1. Log in as the volunteer and collect the ID details and bio data (date of birth, gender, education level and employment level; see "Bio data" below). The names must match the ID.
+2. Get an upload signature (`GET /volunteer/media/upload/signature`), upload a profile photo, and send its URL as `profileUrl`. It is required, and the server also saves it as the volunteer's profile picture. `individualLogo` is a separate field and stays optional.
+3. Call `POST /volunteer/profile/initiate/verification` with a `VolunteerVerificationDto`, including the bio data, a `profileUrl` (step 2) and a `callbackUrl` (see above). All of these are required. The server saves a verification session and returns `{ "checkoutUrl": "..." }`.
 4. Send the user to `checkoutUrl` to pay. The fee amount is set in server configuration. After checkout, the user is redirected to `callbackUrl`.
-5. Once payment is confirmed, the backend runs the ID check asynchronously. A successful QoreID response marks both the session and the volunteer `VERIFIED`.
+5. Once payment is confirmed, the backend runs the ID check asynchronously. A successful QoreID response marks both the session and the volunteer `VERIFIED`, and copies the session's date of birth, gender, education level and employment level onto the volunteer.
 6. Poll `GET /volunteer/profile` and read `verificationStatus`. It is absent before the first attempt, and `VERIFIED` is the only value that unlocks initiatives.
 
-Calling the endpoint again before payment completes returns a fresh `checkoutUrl`, created with the `callbackUrl` from the new request. Once a payment exists and the volunteer already has a `verificationStatus`, the call fails with "Verification has been paid for, await verification update from admin".
+Calling the endpoint again before payment completes returns a fresh `checkoutUrl`, created with the `callbackUrl` from the new request. The new request also replaces the session's names, `individualLogo` and bio data. Once a payment exists and the volunteer already has a `verificationStatus`, the call fails with "Verification has been paid for, await verification update from admin".
+
+#### Bio data
+
+These fields are required in the `VolunteerVerificationDto`. Enum values are case-sensitive; send them exactly as listed.
+
+| Field | Values |
+| --- | --- |
+| `dateOfBirth` | A date, `YYYY-MM-DD` |
+| `gender` | `Male`, `Female` |
+| `educationLevel` | `Basic`, `Secondary`, `OND_HND`, `BSC`, `MASTERS`, `Doctorate` |
+| `employmentLevel` | `Employed`, `Self_Employed`, `Entrepreneur`, `Student`, `Unemployed`, `Retired` |
+
+They are stored on the verification session when the request is made. They are copied onto the volunteer (as `dob`, `gender`, `educationLevel` and `employmentLevel`) only when verification succeeds. They are not part of `VolunteerProfile`, so `GET /volunteer/profile` does not return them. `profileUrl` is different: it is saved on the volunteer as soon as the request is made.
 
 ### Organization verification
 
@@ -158,6 +171,10 @@ Content-Type: application/json
   "middleName": "Chioma",
   "lastname": "Obi",
   "dateOfBirth": "1995-04-12",
+  "gender": "Female",
+  "educationLevel": "BSC",
+  "employmentLevel": "Self_Employed",
+  "profileUrl": "https://res.cloudinary.com/example/image/upload/ada.jpg",
   "callbackUrl": "https://app.example.com/verification/complete"
 }
 ```
@@ -181,7 +198,7 @@ Prefix: `/v1/api/volunteer`
 | GET | `/profile` | Get own profile | none | `VolunteerProfile` |
 | PATCH | `/profile` | Update profile | `UpdateVolunteerDto` | `VolunteerProfile` |
 | GET | `/profile/image?userId=` | Get a profile image URL | query `userId` (required) | URL string |
-| POST | `/profile/initiate/verification` | Start ID verification; returns a checkout/verification URL. `callbackUrl` is required (section 3) | `VolunteerVerificationDto` | `CheckoutResponse` |
+| POST | `/profile/initiate/verification` | Start ID verification; returns a checkout/verification URL. `callbackUrl`, `profileUrl`, `dateOfBirth`, `gender`, `educationLevel` and `employmentLevel` are required (section 3) | `VolunteerVerificationDto` | `CheckoutResponse` |
 | GET | `/dashboard` | Dashboard summary | none | `VolunteerDashboard` |
 | GET | `/media/upload/signature` | Signed params for direct media upload (cloud storage) | none | `MediaUploadResponse` |
 
@@ -196,7 +213,7 @@ Prefix: `/v1/api/volunteer`
 | GET | `/organizations` | List organizations | `OrganizationResponseDTOv[]` |
 | GET | `/organizations/{orgId}/projects/active` | An organization's active projects | `ProjectViewResponse[]` |
 | GET | `/share/project/{id}` | Shareable link for a project | string |
-| GET | `/initiative/{initiativeId}/resources` | Items, services, and media an initiative needs. `DRAFT` initiatives are reported as not found ("Initiative does not exist") | `InitiativeResourceResponseDto` |
+| GET | `/initiative/{initiativeId}/resources` | Items, services, and media an initiative needs. Each item and service includes `quantityDonated` next to the requested `quantity`. `DRAFT` initiatives are reported as not found ("Initiative does not exist") | `InitiativeResourceResponseDto` |
 
 ### Applying and participating
 
@@ -260,6 +277,7 @@ Prefix: `/v1/api/organization`
 | Method | Path | Description | Request | Response |
 | --- | --- | --- | --- | --- |
 | GET | `/projects` | List own projects | none | `ProjectResponseDto[]` |
+| GET | `/projects/stats` | Counts for the organization's dashboard: draft projects and pending applications (see **ProjectStats**, section 9) | none | `ProjectStats` |
 | POST | `/projects` | Create a project | `ProjectRequestDto` | `ProjectResponseDto[]` |
 | PATCH | `/projects/{projectId}` | Update a project | `ProjectRequestDto` | `ProjectResponseDto` |
 | DELETE | `/projects/{projectId}` | Delete a project | none | none |
@@ -271,14 +289,16 @@ Prefix: `/v1/api/organization`
 
 | Method | Path | Description | Request | Response |
 | --- | --- | --- | --- | --- |
-| GET | `/projects/applicants` | List volunteer applications | none | `VolunteerApplicationDto[]` |
-| PATCH | `/projects/application/{id}/accept` | Accept an application | none | none |
-| PATCH | `/projects/application/{id}/reject` | Reject an application | none | none |
-| GET | `/projects/participants?pageNumber=&pageSize=` | List participants (default size 40) | none | `PagedModelParticipationDto` |
+| GET | `/projects/applicants?status=` | List volunteer applications with the given `status`: `APPLIED` (default), `APPROVED` or `REJECTED`. Previously only `APPLIED` applications were returned | none | `VolunteerApplicationDto[]` |
+| PATCH | `/projects/application/{id}/accept` | Accept an application. The application must belong to the caller's organization | none | none |
+| PATCH | `/projects/application/{id}/reject` | Reject an application. The application must belong to the caller's organization | none | none |
+| GET | `/projects/participants?status=&pageNumber=&pageSize=` | List participants with the given participation `status`: `IN_PROGRESS` (default), `COMPLETED` or `REJECTED`. Default page size 40. Previously the list was not filtered by status | none | `PagedModelParticipationDto` |
 | PATCH | `/projects/participant` | Update a participant's status | `UpdateParticipantDto` | none |
 | POST | `/projects/broadcast` | Message all participants of a project | `BroadcastMsgDto` | none |
 | GET | `/projects/unread` | Unread chat counts per project | none | map |
 | GET | `/chat/{projectId}/history?cursor=&size=` | Project chat history | none | `PagedModelGivrMessage` |
+
+Accepting or rejecting an application now checks ownership. An organization can only act on applications to its own projects; `{id}` is the `applicationId` from `VolunteerApplicationDto`. For an application to an organization project, the application records the project's organization when the volunteer applies (or the creator's organization when the project has none), and that is what the check compares against.
 
 ### Example: create a project
 
@@ -312,17 +332,19 @@ Initiative creation and management are for volunteers whose `verificationStatus`
 |--------|----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------|-------------------------------------|
 | GET    | `/initiative?status=&pageNum=&pageSize=`           | List own initiatives. `status`: `DRAFT` (default), `OPEN`, `CLOSE`, `ONGOING`, `COMPLETED`, `ALL`                                                         | none                   | `PagedModelInitiativeResponseDto`   |
 | POST   | `/initiative`                                      | Create an initiative and return it. It starts as `DRAFT` with `reviewStatus` `Pending`                                                                    | `InitiativeRequestDto` | `InitiativeResponseDto`             |
+| GET    | `/initiative/stats`                                | Counts for the creator's dashboard: approved initiatives that can be published, pending applications, and pending and accepted donations (see **ProjectStats**, section 9) | none                   | `ProjectStats`                      |
 | GET    | `/initiative/{initiativeId}`                       | Get an initiative by ID. A `DRAFT` initiative owned by another creator is reported as not found ("Initiative does not exist")                             | none                   | `InitiativeResponseDto`             |
 | PATCH  | `/initiative/{initiativeId}`                       | Update an initiative. Only `DRAFT` initiatives can be updated                                                                                             | `InitiativeRequestDto` | `InitiativeResponseDto`             |
 | DELETE | `/initiative/{initiativeId}`                       | Delete an initiative at any status. It is soft-deleted and its title becomes `<title>-DEL-<timestamp>`                                                    | none                   | none                                |
-| PATCH  | `/initiative/publish`                              | Publish an admin-approved initiative. `202` with no body when published, `201` with a `CheckoutResponse` when a fee is due (see Publishing an initiative) | `PublishProjectDto`    | `CheckoutResponse` (`201` only)     |
+| PATCH  | `/initiative/publish`                              | Publish an admin-approved initiative. `202` with no body when published, `201` with a `CheckoutResponse` when a fee is due, `409` while an earlier payment is still processing (see Publishing an initiative) | `PublishProjectDto`    | `CheckoutResponse` (`201` only)     |
 | GET    | `/initiative/free/initiative/count`                | Number of free publishes the creator has left                                                                                                             | none                   | `FreeInitiativeCount`               |
+| GET    | `/initiative/{initiativeId}/verify/transaction`    | Check the creation-fee payment for an initiative with Paystack and return its status (see Checking payment status)                                       | none                   | `VerificationPaymentDto`            |
 | PATCH  | `/initiative/{initiative}/completed`               | Mark completed                                                                                                                                            | none                   | none                                |
-| GET    | `/initiative/participants`                         | List participants                                                                                                                                         | none                   | `ParticipationDto[]`                |
+| GET    | `/initiative/participants?status=`                 | List participants of the creator's initiatives with the given participation `status`: `IN_PROGRESS` (default), `COMPLETED` or `REJECTED`. Previously the list was not filtered by status | none                   | `ParticipationDto[]`                |
 | PATCH  | `/initiative/participant`                          | Update participant status                                                                                                                                 | `UpdateParticipantDto` | none                                |
-| GET    | `/initiative/applications?pageNum=&pageSize=`      | Volunteer applications                                                                                                                                    | none                   | `PagedModelVolunteerApplicationDto` |
-| PATCH  | `/initiative/applications/{id}/accept`             | Accept an application. `{id}` is the numeric `applicationId`                                                                                              | none                   | none                                |
-| PATCH  | `/initiative/applications/{id}/reject`             | Reject an application. `{id}` is the numeric `applicationId`                                                                                              | none                   | none                                |
+| GET    | `/initiative/applications?status=&pageNum=&pageSize=` | Volunteer applications on the creator's initiatives with the given `status`: `APPLIED` (default), `APPROVED` or `REJECTED`. Previously only `APPLIED` applications were returned (30 per page) | none                   | `PagedModelVolunteerApplicationDto` |
+| PATCH  | `/initiative/applications/{id}/accept`             | Accept an application. `{id}` is the numeric `applicationId`. The application must be for one of the caller's initiatives                                                                                              | none                   | none                                |
+| PATCH  | `/initiative/applications/{id}/reject`             | Reject an application. `{id}` is the numeric `applicationId`. The application must be for one of the caller's initiatives                                                                                              | none                   | none                                |
 | GET    | `/initiative/donations?status=&pageNum=&pageSize=` | List donations made to account owner initiatives (30 per page). Optional `status` filter. The donor is hidden until the donation is accepted              | none                   | `PagedModelDonationDto`             |
 | GET    | `/initiative/{initiativeId}/donations`             | Every item and service an initiative requests, each with its donations. Creator only                                                                      | none                   | `InitiativeItemDto[]`               |
 | GET    | `/initiative/donations/{donationId}`               | Donation detail                                                                                                                                           | none                   | `DonationDto`                       |
@@ -332,7 +354,7 @@ Initiative creation and management are for volunteers whose `verificationStatus`
 
 Initiatives extend the project model with `initiativeItemList`, `initiativeServiceList` (both `InitiativeResourceDto[]`, each `quantity` at least 1) and a required `media` object (`{ mediaType: "Video", mediaUrl }`). When an initiative is updated, a non-empty `media.mediaUrl` replaces its current media; the update logic leaves the media unchanged when `media` is absent or its URL is empty. Only `DRAFT` initiatives can be updated; any other status fails with "Only draft projects can be updated".
 
-`{id}` in the accept and reject paths is the `applicationId` from `VolunteerApplicationDto`. It is numeric; earlier versions used a string ID.
+`{id}` in the accept and reject paths is the `applicationId` from `VolunteerApplicationDto`. It is numeric; earlier versions used a string ID. Accepting or rejecting an application for an initiative the caller did not create fails with "initiative does not exist" and changes nothing.
 
 ### Publishing an initiative
 
@@ -347,9 +369,52 @@ A new initiative is `DRAFT` with `reviewStatus` `Pending`. It goes live in these
 | `202 Accepted` | none | Published. The initiative is now `OPEN`. This happens when the creator still has a free publish, or the creation fee was already paid. |
 | `201 Created` | `CheckoutResponse` | A fee is due. `checkoutUrl` is the Paystack checkout page; send the user there. Afterwards they are redirected to `callbackUrl`. |
 
-4. Once Paystack confirms the payment, the server publishes the initiative itself. Do not call publish again; read `status` from `GET /initiative` to confirm. The redirect to `callbackUrl` only means the user left the checkout. Calling publish again after an abandoned or failed checkout returns a fresh checkout URL.
+4. Once Paystack confirms the payment, the server publishes the initiative itself. Do not call publish again; confirm with `GET /individual/initiative/{initiativeId}/verify/transaction` (see Checking payment status) or read `status` from `GET /initiative`. The redirect to `callbackUrl` only means the user left the checkout.
+
+Calling publish again depends on the state of the last payment:
+
+| Last payment | Result |
+| --- | --- |
+| `PENDING` (checkout created, not paid) | `201` with the same `checkoutUrl` as before. No new payment is created |
+| `ONGOING` (payment in progress) | `409 Conflict` with a message. Wait, then check the payment status |
+| `FAILED` | `201` with a new `checkoutUrl`, so the user can retry |
+| `SUCCESSFUL` | The initiative is published (`202`) |
 
 Each individual creator has a free-publish allowance (`givr.creator.individual.freeProjectCount`, 1 in the dev configuration). The free publish is used first; after that every initiative costs the initiative creation fee (3000.00 in the dev configuration). `GET /individual/initiative/free/initiative/count` returns how many free publishes are left.
+
+### Checking payment status
+
+`GET /v1/api/individual/initiative/{initiativeId}/verify/transaction`
+
+Asks Paystack for the current state of the initiative's creation-fee payment, updates it on the server, and returns it. If the payment turns out to be successful, the initiative is published as part of this call. The initiative must belong to the caller.
+
+```http
+GET /v1/api/individual/initiative/42/verify/transaction
+```
+
+```json
+{
+  "status": "ONGOING",
+  "amount": 3000.00,
+  "transactionRef": "Project_...",
+  "createdAt": "2026-12-02T10:15:30",
+  "description": "Initiative Creation Fee for Initiative-42",
+  "updatedAt": "2026-12-02T10:16:05"
+}
+```
+
+`amount` is in naira. See **VerificationPaymentDto** in section 9.
+
+| `status` | Meaning | What the client should do |
+| --- | --- | --- |
+| `PENDING` | Checkout created, no payment attempt yet | Keep the pay option available (publish returns the same `checkoutUrl`) |
+| `ONGOING` | Payment in progress, for example a bank transfer or USSD | Show "processing" and check again shortly |
+| `SUCCESSFUL` | Paid, and the initiative is published | Stop checking and show success |
+| `FAILED` | Payment failed | Offer a retry through `PATCH /initiative/publish` |
+
+`404` is returned when the initiative does not exist, does not belong to the caller, or has no payment yet.
+
+After the user returns from the checkout, call this every 5 to 10 seconds until the status is `SUCCESSFUL` or `FAILED`. The server also re-checks `PENDING` and `ONGOING` payments every 2 minutes for the first 30 minutes after they are created, and handles Paystack webhooks. After that window only this endpoint refreshes the status, so call it when the user reopens a payment that has been waiting a while.
 
 ### Donations
 
@@ -413,7 +478,7 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 
 **UpdateVolunteerDto**: `firstname`, `middleName`, `lastname`, `profileUrl`, `phoneNumber` (11-16), `skills[]`, `location` (`LocationDto`), `email`.
 
-**VolunteerVerificationDto** (required: `firstname`, `lastname`, `idType`, `idNumber`, `callbackUrl`) `idType` (`DL` or `NIN`; see section 3), `idNumber`, `firstname`, `middleName`, `lastname`, `dateOfBirth` (date; stored but not sent to the ID provider), `individualLogo`, `callbackUrl` (valid URL the user is redirected to after payment; see section 3).
+**VolunteerVerificationDto** (required: `firstname`, `lastname`, `idType`, `idNumber`, `dateOfBirth`, `gender`, `educationLevel`, `employmentLevel`, `profileUrl`, `callbackUrl`) `idType` (`DL` or `NIN`; see section 3), `idNumber`, `firstname`, `middleName`, `lastname`, `dateOfBirth` (date, `YYYY-MM-DD`; required, and not sent to the ID provider), `gender`, `educationLevel`, `employmentLevel` (enums; see "Bio data" in section 3), `individualLogo`, `profileUrl` (valid URL of the volunteer's profile photo; saved as the volunteer's `profileUrl` each time verification is initiated), `callbackUrl` (valid URL the user is redirected to after payment; see section 3).
 
 **OrganizationUpdateDto**: `name`, `category[]`, `location`, `profileUrl`, `status`, `cacRegNumber`, `description`, `website`, `address`, `cacDocUrl`, `email`, `contactFirstname`, `contactLastname`, `contactMiddleName`, `contactPersonProfileUrl`, `dateOfBirth`, `phoneNumber` (11-13), `contactVerification` (`idType`, `idNumber`, `usrImgUrl`), `callbackUrl` (required to initialize verification with `POST /organization/verification/initiate`; must be a valid URL; see section 3).
 
@@ -455,6 +520,15 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 
 **FreeInitiativeCount**: `availableCount` (integer, the creator's remaining free publishes).
 
+**ProjectStats**: `publishableProjects`, `pendingApplications`, `pendingDonations`, `acceptedDonations` (all int64). Returned by `GET /organization/projects/stats` and `GET /individual/initiative/stats`, and the meaning differs by role:
+
+| Field | Organization | Individual |
+| --- | --- | --- |
+| `publishableProjects` | Projects in `DRAFT` | Initiatives whose `reviewStatus` is `Approved` |
+| `pendingApplications` | Applications with status `APPLIED` | Applications with status `APPLIED` on the creator's initiatives |
+| `pendingDonations` | Always `0` | Donations in `Pending_acceptance` |
+| `acceptedDonations` | Always `0` | Donations in `Promised_Accepted` |
+
 **VerificationFeeProperties**: `organizationVerificationFee`, `individualVerificationFee`, `initiativeCreationFee`.
 
 **InitiativeItemDto**: `id`, `resource`, `quantityRequested`, `kind` (`ITEM` or `SERVICE`), `initiative` (`MinimalInitiativeDto`), `donations[]` (`DonationDto`), `createdAt`.
@@ -473,6 +547,12 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 
 **VolunteerCertificateVerificationDTO**: `certificate`, `volunteerFirstName`, `volunteerMiddleName`, `volunteerLastName`.
 
+**VerificationPaymentDto**: `status` (`PENDING`, `ONGOING`, `SUCCESSFUL`, `FAILED`), `amount` (naira), `transactionRef`, `createdAt`, `description`, `updatedAt`. Returned by `GET /individual/initiative/{initiativeId}/verify/transaction`.
+
+**InitiativeResourceDto**: `resource` (string), `resourceId` (string), `quantity` (integer, the amount requested; at least 1, "Must request for at least 1 resource") and `quantityDonated` (integer, how much has been donated so far; `0` when nothing has been donated). `quantityDonated` is filled in responses; leave it out of requests, where it defaults to `0`.
+
+**InitiativeResourceResponseDto**: the items, services and media an initiative needs, returned by `GET /volunteer/initiative/{initiativeId}/resources`. Each item and service is an `InitiativeResourceDto`.
+
 **CheckoutResponse**: `checkoutUrl`. **EmailExists**: `email`, `exists`. **AuthDetailsDto**: `userId`, `email`.
 
 ### Enums
@@ -486,9 +566,13 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 | Application `status` | `APPLIED`, `APPROVED`, `REJECTED` |
 | Donation `status` | `Pending_acceptance`, `Promised_Accepted`, `Promise_Fulfilled`, `Promise_Rejected` |
 | Certification status | `Pending`, `Certified` |
+| Payment (transaction) `status` | `PENDING`, `ONGOING`, `SUCCESSFUL`, `FAILED` |
 | `role` | `ORGANIZATION`, `VOLUNTEER`, `ADMIN` |
 | Admin `role` | `SUPER_ADMIN`, `ADMIN` |
 | `idType` | `DL`, `NIN` (only these two are accepted) |
+| `gender` | `Male`, `Female` |
+| `educationLevel` | `Basic`, `Secondary`, `OND_HND`, `BSC`, `MASTERS`, `Doctorate` |
+| `employmentLevel` | `Employed`, `Self_Employed`, `Entrepreneur`, `Student`, `Unemployed`, `Retired` |
 | `applicationType` | `Items_Only`, `Items_and_time`, `Time`, `Regular` |
 | Resource `type` | `Organization`, `Individual` |
 | Resource `kind` | `ITEM`, `SERVICE` |
@@ -502,7 +586,7 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 
 **Certificates:** organization sets participant to `COMPLETED` (`PATCH /organization/projects/participant`) → admin lists `/admin/certificate/pending` → approves one or a batch → volunteer certificate appears on `VolunteerProfile.certificates` → anyone can check it with `GET /certificates/verify/{certId}`.
 
-**Initiative lifecycle:** `POST /individual/initiative` (`DRAFT`, review `Pending`) → admin lists `GET /admin/verifications/initiatives?status=DRAFT` and reviews with `PATCH /admin/verifications/initiatives/{initiativeId}/review` → creator is emailed → `PATCH /individual/initiative/publish` → `202` (published) or `201` with a `CheckoutResponse` (`checkoutUrl`) → payment confirmed → initiative is `OPEN`.
+**Initiative lifecycle:** `POST /individual/initiative` (`DRAFT`, review `Pending`) → admin lists `GET /admin/verifications/initiatives?status=DRAFT` and reviews with `PATCH /admin/verifications/initiatives/{initiativeId}/review` → creator is emailed → `PATCH /individual/initiative/publish` → `202` (published) or `201` with a `CheckoutResponse` (`checkoutUrl`) → payment confirmed (check with `GET /individual/initiative/{initiativeId}/verify/transaction`) → initiative is `OPEN`.
 
 **Initiative donation:** volunteer applies with `items` → individual accepts the application → donation status moves `Pending_acceptance` → `Promised_Accepted` → `Promise_Fulfilled` (or `Promise_Rejected`) via `PATCH /individual/initiative/donations/{donationId}`. The steps must follow that order, and a fulfilled donation cannot be rejected.
 
@@ -513,6 +597,9 @@ The review is stored, the initiative's `reviewStatus` becomes `Approved` or `Rej
 - Flyway migration `V6__update_givr_transaction_transaction_type_check.sql` replaces the check constraint on `givr_transaction.transaction_type` so it also allows `INITIATIVE_CREATION`. Run it before deploying; recording a paid initiative creation fee needs it.
 - Configuration: the single `givr.verification.amount` setting is replaced by separate fees for organization verification, individual verification and initiative creation (bound to `VerificationFeeProperties` under `givr.verification`). `givr.creator.individual.freeProjectCount` sets how many free publishes each individual creator gets. Dev values in `application.yml`: organization verification 2000.00, individual verification 3000.00, initiative creation 3000.00, 1 free publish. These values are also returned by `GET /public/payments/fees`.
 - The refresh-token cookie now carries the configured `tokenDomain` as its `Domain` attribute. Set it for each environment.
+- Volunteer verification bio data needs new columns: `gender`, `education_level` and `employment_level` on `volunteer_verification_session`, and `gender`, `education_level`, `employment_level` and `dob` on `volunteer` (column names assume the default naming strategy). All are nullable, so existing rows are unaffected, but verification sessions and volunteers created before this change have no bio data.
+- Initiative payment verification: a scheduled job runs every 2 minutes and re-checks initiative creation payments that are `PENDING` or `ONGOING` and were created in the last 30 minutes, alongside the Paystack webhook. Scheduling must be enabled in the application.
+- Schema changes to apply before deploying: new columns `verification_payment.authorization_url` and `volunteer_verification_session.checkout_url`; a unique constraint on `givr_transaction.transaction_ref` (remove any duplicate rows first or it will fail); and, if the status columns of verification payments and project payment receipts carry check constraints, allow the new `ONGOING` value.
 
 ## 12. Test accounts (dev environment)
 

@@ -2,6 +2,7 @@ package com.backend.givr.shared.email;
 
 import com.backend.givr.shared.entity.projects.Project;
 import com.backend.givr.shared.enums.ReviewStatus;
+import jakarta.annotation.PostConstruct;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +27,12 @@ public class ThymeleafTemplateService {
     private String supportUrl;
     @Value("${client.app.preferencesUrl:}")
     private String preferencesUrl;
+    private String individualDashboard;
+
+    @PostConstruct
+    private void setIndividualDashboard(){
+        individualDashboard = clientBaseUrl+"/individual";
+    }
 
     public String otpEmail(String otp, Duration duration){
         Context context = new Context();
@@ -130,6 +137,14 @@ public class ThymeleafTemplateService {
         context.setVariable("reason", reason);
         return engine.process("email/verificationUpdate", context);
     }
+
+
+    public String individualVerificationSuccess(@NotBlank String firstname) {
+        Context context = new Context();
+        context.setVariable("recipientName", firstname);
+        return renderInitiative("individual-account-verified", context);
+    }
+
 
     public String projectCard(String title, String description, String cardUrl, String clientUrl, String projectUrl){
         Context context = new Context();
@@ -249,6 +264,7 @@ public class ThymeleafTemplateService {
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("recipientName", name);
         context.setVariable("serviceName", serviceName);
+        contributionUrl = contributionUrl.isEmpty()? individualDashboard: contributionUrl;
         context.setVariable("contributionUrl", contributionUrl);
         return renderInitiative("contributor-04-service-submitted", context);
     }
@@ -273,6 +289,7 @@ public class ThymeleafTemplateService {
 
     public String initiativeItemSubmission(String name, String initiativeName, String itemName, String quantity, String contributionUrl) {
         Context context = initiativeContext();
+        contributionUrl = contributionUrl.isEmpty()? individualDashboard: contributionUrl;
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("recipientName", name);
         context.setVariable("itemName", itemName);
@@ -303,6 +320,7 @@ public class ThymeleafTemplateService {
 
     public String initiativeContributionStatusUpdated(String name, String initiativeName, String contributionType, String newStatus, String contributionUrl) {
         Context context = initiativeContext();
+        contributionUrl = contributionUrl.isEmpty()? individualDashboard: contributionUrl;
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("recipientName", name);
         context.setVariable("contributionType", contributionType);
@@ -333,6 +351,8 @@ public class ThymeleafTemplateService {
 
     public String initiativeCommitmentReminder(String name, String initiativeName, String contributionDetails, String contributionUrl, String conversationUrl) {
         Context context = initiativeContext();
+        contributionUrl = contributionUrl.isEmpty()? individualDashboard : contributionUrl;
+        conversationUrl = conversationUrl.isEmpty()? individualDashboard : conversationUrl;
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("recipientName", name);
         context.setVariable("contributionDetails", contributionDetails);
@@ -361,6 +381,7 @@ public class ThymeleafTemplateService {
         Context context = initiativeContext();
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("recipientName", name);
+        exploreUrl = exploreUrl.isEmpty()? individualDashboard: exploreUrl;
         context.setVariable("exploreUrl", exploreUrl);
         return renderInitiative("contributor-16-initiative-cancelled", context);
     }
@@ -370,6 +391,7 @@ public class ThymeleafTemplateService {
         context.setVariable("recipientName", recipientName);
         context.setVariable("contributorName", contributorName);
         context.setVariable("initiativeName", initiativeName);
+        applicationUrl = applicationUrl.isEmpty()? individualDashboard: applicationUrl;
         context.setVariable("applicationUrl", applicationUrl);
         return renderInitiative("creator-01-new-volunteer-application", context);
     }
@@ -380,6 +402,7 @@ public class ThymeleafTemplateService {
         context.setVariable("contributorName", contributorName);
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("serviceName", serviceName);
+        contributionUrl = contributionUrl.isEmpty()? individualDashboard: contributionUrl;
         context.setVariable("contributionUrl", contributionUrl);
         return renderInitiative("creator-02-new-service-offer", context);
     }
@@ -391,6 +414,8 @@ public class ThymeleafTemplateService {
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("itemName", itemName);
         context.setVariable("quantity", quantity);
+        contributionUrl = contributionUrl.isEmpty()? individualDashboard: contributionUrl;
+
         context.setVariable("contributionUrl", contributionUrl);
         return renderInitiative("creator-03-new-item-contribution", context);
     }
@@ -401,7 +426,7 @@ public class ThymeleafTemplateService {
         context.setVariable("contributorName", contributorName);
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("contributionType", contributionType);
-        context.setVariable("dashboardUrl", dashboardUrl);
+        context.setVariable("dashboardUrl", individualDashboard);
         return renderInitiative("creator-04-commitment-cancelled", context);
     }
 
@@ -411,6 +436,7 @@ public class ThymeleafTemplateService {
         context.setVariable("contributorName", contributorName);
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("contributionType", contributionType);
+        contributionUrl = contributionUrl.isEmpty()? individualDashboard: contributionUrl;
         context.setVariable("contributionUrl", contributionUrl);
         return renderInitiative("creator-05-commitment-updated", context);
     }
@@ -420,7 +446,7 @@ public class ThymeleafTemplateService {
         context.setVariable("recipientName", recipientName);
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("startDate", startDate);
-        context.setVariable("dashboardUrl", dashboardUrl);
+        context.setVariable("dashboardUrl", individualDashboard);
         return renderInitiative("creator-06-initiative-starting-soon", context);
     }
 
@@ -429,7 +455,7 @@ public class ThymeleafTemplateService {
         context.setVariable("recipientName", recipientName);
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("endDate", endDate);
-        context.setVariable("dashboardUrl", dashboardUrl);
+        context.setVariable("dashboardUrl", String.format("%s/volunteer", clientBaseUrl));
         return renderInitiative("creator-07-initiative-ending-soon", context);
     }
 
@@ -438,6 +464,7 @@ public class ThymeleafTemplateService {
         context.setVariable("recipientName", recipientName);
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("amount", amount);
+        publishUrl = publishUrl.isEmpty()? individualDashboard: publishUrl;
         context.setVariable("publishUrl", publishUrl);
         return renderInitiative("creator-08-initiative-approved-payment-required", context);
     }
@@ -446,6 +473,7 @@ public class ThymeleafTemplateService {
         Context context = initiativeContext();
         context.setVariable("recipientName", recipientName);
         context.setVariable("initiativeName", initiativeName);
+        publishUrl = publishUrl.isEmpty()? individualDashboard: publishUrl;
         context.setVariable("publishUrl", publishUrl);
         return renderInitiative("creator-08b-initiative-approved-free", context);
     }
@@ -455,6 +483,7 @@ public class ThymeleafTemplateService {
         context.setVariable("recipientName", recipientName);
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("rejectionReason", rejectionReason);
+        editUrl = editUrl.isEmpty()? individualDashboard: editUrl;
         context.setVariable("editUrl", editUrl);
         return renderInitiative("creator-09-initiative-rejected", context);
     }
@@ -464,7 +493,7 @@ public class ThymeleafTemplateService {
         context.setVariable("recipientName", recipientName);
         context.setVariable("amount", amount);
         context.setVariable("paymentReference", paymentReference);
-        context.setVariable("verificationUrl", verificationUrl);
+        context.setVariable("verificationUrl", individualDashboard);
         return renderInitiative("email-01-onboarding-payment-confirmation", context);
     }
 
@@ -472,26 +501,28 @@ public class ThymeleafTemplateService {
         Context context = initiativeContext();
         context.setVariable("recipientName", recipientName);
         context.setVariable("amount", amount);
+        paymentUrl = paymentUrl.isEmpty()? individualDashboard: paymentUrl;
+
         context.setVariable("paymentUrl", paymentUrl);
         return renderInitiative("email-01b-onboarding-payment-failed", context);
     }
 
-    public String firstInitiativeLiveFree(String recipientName, String initiativeName, String initiativeUrl, String dashboardUrl) {
+    public String firstInitiativeLiveFree(String recipientName, String initiativeName, String initiativeUrl) {
         Context context = initiativeContext();
         context.setVariable("recipientName", recipientName);
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("initiativeUrl", initiativeUrl);
-        context.setVariable("dashboardUrl", dashboardUrl);
+        context.setVariable("dashboardUrl", individualDashboard);
         return renderInitiative("email-02-first-initiative-live-free", context);
     }
 
-    public String activationPaymentConfirmed(String recipientName, String amount, String initiativeName, String paymentReference, String dashboardUrl, String initiativeUrl) {
+    public String activationPaymentConfirmed(String recipientName, String amount, String initiativeName, String paymentReference,String initiativeUrl) {
         Context context = initiativeContext();
         context.setVariable("recipientName", recipientName);
         context.setVariable("amount", amount);
         context.setVariable("initiativeName", initiativeName);
         context.setVariable("paymentReference", paymentReference);
-        context.setVariable("dashboardUrl", dashboardUrl);
+        context.setVariable("dashboardUrl", individualDashboard);
         context.setVariable("initiativeUrl", initiativeUrl);
         return renderInitiative("email-03-activation-payment-confirmation", context);
     }

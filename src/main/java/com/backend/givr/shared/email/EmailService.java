@@ -261,12 +261,12 @@ public class EmailService {
     }
 
     public void sendFirstInitiativeLiveFree(String recipientName, String initiativeName, String initiativeUrl, String dashboardUrl, String recipient) {
-        String html = emailTemplateService.firstInitiativeLiveFree(recipientName, initiativeName, initiativeUrl, dashboardUrl);
+        String html = emailTemplateService.firstInitiativeLiveFree(recipientName, initiativeName, initiativeUrl);
         sendEmail(html, recipient, "Your first initiative is live: " + initiativeName);
     }
 
-    public void sendActivationPaymentConfirmed(String recipientName, String amount, String initiativeName, String paymentReference, String dashboardUrl, String initiativeUrl, String recipient) {
-        String html = emailTemplateService.activationPaymentConfirmed(recipientName, amount, initiativeName, paymentReference, dashboardUrl, initiativeUrl);
+    public void sendActivationPaymentConfirmed(String recipientName, String amount, String initiativeName, String paymentReference, String initiativeUrl, String recipient) {
+        String html = emailTemplateService.activationPaymentConfirmed(recipientName, amount, initiativeName, paymentReference, initiativeUrl);
         sendEmail(html, recipient, "Your initiative is live: " + initiativeName);
     }
 
@@ -293,6 +293,12 @@ public class EmailService {
     public void sendVerificationStatusUpdate(@NotBlank String contactFirstname, String email, ReviewStatus reviewStatus, String reason) {
         String html = emailTemplateService.verificationUpdate(contactFirstname, reviewStatus, reason);
         sendEmail(html, email, "Account verification update");
+    }
+
+    @Async
+    public void sendIndividualAccountVerified(@NotBlank String firstname, String email) {
+        String html = emailTemplateService.individualVerificationSuccess(firstname);
+        sendEmail(html, email, "Your Givr Individual Access is now active! 💙");
     }
 
     @Async

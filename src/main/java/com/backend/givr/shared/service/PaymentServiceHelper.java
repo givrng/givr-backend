@@ -238,6 +238,6 @@ public class PaymentServiceHelper {
 
         Volunteer volunteer = initiative.getCreator().getIndividual();
         emailService.sendActivationPaymentConfirmed(initiative.getOrganizerName(), verificationPayment.getAmount().toPlainString(),
-                initiative.getTitle(), verificationPayment.getTransactionRef(), "", "", volunteer.getEmail());
+                initiative.getTitle(), verificationPayment.getTransactionRef(), initiative.getShareableLink(), volunteer.getEmail());
     }
 }

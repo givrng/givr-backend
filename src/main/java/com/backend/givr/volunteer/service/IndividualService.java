@@ -64,17 +64,19 @@ public class IndividualService {
         return projectMapper.toInitiative(initiativeService.updateInitiative(projectId, individual, projectRequestDto));
     }
 
-    public PagedModel<VolunteerApplicationDto> getProjectApplications(SecurityDetails details, PageRequest pageRequest) {
-        return initiativeApplicationService.getInitiativeApplications(details.getId(), pageRequest);
+    public PagedModel<VolunteerApplicationDto> getProjectApplications(SecurityDetails details, ApplicationStatus status, PageRequest pageRequest) {
+        return initiativeApplicationService.getInitiativeApplications(details.getId(), status, pageRequest);
     }
 
 
-    public void approveApplication(Long applicationId) {
-        initiativeApplicationService.updateApplicationStatus(applicationId, ApplicationStatus.APPROVED);
+    public void approveApplication(Long applicationId, SecurityDetails details) {
+        Creator creator = creatorService.getCreatorByIndividualId(details.getId());
+        initiativeApplicationService.updateApplicationStatus(applicationId, creator, ApplicationStatus.APPROVED);
     }
 
-    public void rejectApplication(Long applicationId) {
-        initiativeApplicationService.updateApplicationStatus(applicationId, ApplicationStatus.REJECTED);
+    public void rejectApplication(Long applicationId, SecurityDetails details) {
+        Creator creator = creatorService.getCreatorByIndividualId(details.getId());
+        initiativeApplicationService.updateApplicationStatus(applicationId,creator, ApplicationStatus.REJECTED);
     }
 
     public void deleteInitiative(Long projectId, String volunteerId) {
@@ -87,8 +89,8 @@ public class IndividualService {
         participationService.changeIndParticipationStatus(payload.id(), individual, payload.status());
     }
 
-    public @Nullable List<ParticipationDto> getProjectParticipants(SecurityDetails details) {
-        return participationService.getParticipantsByIndividualId(details.getId());
+    public @Nullable List<ParticipationDto> getProjectParticipants(SecurityDetails details, ParticipationStatus status) {
+        return participationService.getParticipantsByIndividualId(details.getId(), status);
     }
 
     public void markInitiativeComplete(Long projectId, String id) {

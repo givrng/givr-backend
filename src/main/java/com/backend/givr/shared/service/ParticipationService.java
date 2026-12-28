@@ -103,9 +103,9 @@ public class ParticipationService {
     }
 
 
-    public PagedModel<ParticipationDto> getParticipantsByOrgOrCreator(Organization organization, PageRequest pageRequest){
+    public PagedModel<ParticipationDto> getParticipantsByOrgOrCreator(Organization organization, ParticipationStatus status, PageRequest pageRequest){
         // Try retrieving using old and new field
-        Page<Participation> participationPage = repo.getAllByCreatorOrOrganization(organization, pageRequest);
+        Page<Participation> participationPage = repo.getAllByCreatorOrOrganization(organization, status, pageRequest);
         // Create a creator for older records
         // Save to database
         // Convert to DTO
@@ -166,11 +166,7 @@ public class ParticipationService {
     @Async
     @Transactional
     public void markProjectCompleted(Long projectId, Organization organization){
-        Project project = projectService.getProject(projectId);
-
-        if(!project.getOrganization().equals(organization) && !project.getCreator().getOrganization().equals(organization))
-            throw new EntityNotFoundException("BaseProject not found for organization "+ organization.getOrganizationId());
-
+        Project project = projectService.getProject(projectId, organization);
         markProjectCompleted(project);
     }
 
@@ -187,7 +183,7 @@ public class ParticipationService {
                 .delayElements(Duration.ofMillis(200))
                 .doOnNext(p->{
                     if(project instanceof Initiative initiative)
-                        emailService.sendInitiativeCompleted(p.getVolunteer().getFirstname(), project.getTitle(), "", p.getVolunteer().getEmail());
+                        emailService.sendInitiativeCompleted(p.getVolunteer().getFirstname(), project.getTitle(), project.getShareableLink(), p.getVolunteer().getEmail());
                     else
                         emailService.sendParticipationUpdate(p.getVolunteer(), project, ParticipationStatus.COMPLETED);
 
@@ -232,8 +228,8 @@ public class ParticipationService {
         return new PagedModel<>(participation.map(mapper::toParticipationDto));
     }
 
-    public @Nullable List<ParticipationDto> getParticipantsByIndividualId(String individualId) {
+    public @Nullable List<ParticipationDto> getParticipantsByIndividualId(String individualId, ParticipationStatus status) {
         Volunteer individual = em.getReference(Volunteer.class, individualId);
-        return mapper.toParticipationDto(repo.findAllByProjectCreatorIndividual(individual));
+        return mapper.toParticipationDto(repo.findAllByProjectCreatorIndividualAndParticipationStatus(individual, status));
     }
 }

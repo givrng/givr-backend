@@ -63,7 +63,7 @@ public class VerificationService {
     public @Nullable Page<OrganizationVerificationSession> getVerificationSessions(ReviewStatus status, PageRequest request) {
         request = request.withSort(Sort.by("createdAt" ).descending());
         if(status == null)
-            return verificationSessionRepo.findAll(request);
+            return verificationSessionRepo.getAll(request);
         return verificationSessionRepo.findByReviewStatus(status, request);
     }
 

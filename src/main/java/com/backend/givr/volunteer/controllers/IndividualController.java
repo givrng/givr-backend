@@ -1,31 +1,25 @@
 package com.backend.givr.volunteer.controllers;
 
-import com.backend.givr.config.properties.VerificationFeeProperties;
 import com.backend.givr.organization.dtos.CheckoutResponse;
 import com.backend.givr.organization.dtos.UpdateParticipantDto;
 import com.backend.givr.shared.dtos.*;
-import com.backend.givr.shared.enums.DonationStatus;
-import com.backend.givr.shared.enums.MediaUploadPurpose;
-import com.backend.givr.shared.enums.ProjectStatus;
+import com.backend.givr.shared.enums.*;
 import com.backend.givr.shared.interfaces.SecurityDetails;
 import com.backend.givr.shared.service.CloudinaryService;
 import com.backend.givr.shared.service.InitiativeService;
 import com.backend.givr.volunteer.dtos.FreeInitiativeCount;
 import com.backend.givr.volunteer.service.IndividualService;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.URI;
 import java.util.List;
 
 @RestController
@@ -55,6 +49,11 @@ public class IndividualController {
             @RequestParam(name = "pageSize", defaultValue = "20") int pageSize,
             @AuthenticationPrincipal SecurityDetails details){
         return ResponseEntity.ok(service.getInitiatives(status, pageNum, pageSize, details.getId()));
+    }
+
+    @GetMapping("/initiative/stats")
+    public ResponseEntity<ProjectStats> getInitiativeStatistics(@AuthenticationPrincipal SecurityDetails details){
+        return ResponseEntity.ok(initiativeService.initiativeStats(details));
     }
 
     @GetMapping("/initiative/{initiativeId}/resources")
@@ -95,8 +94,9 @@ public class IndividualController {
     }
 
     @GetMapping("/initiative/participants")
-    public ResponseEntity<List<ParticipationDto>> getProjectParticipants(@AuthenticationPrincipal SecurityDetails details){
-        return ResponseEntity.ok(service.getProjectParticipants(details));
+    public ResponseEntity<List<ParticipationDto>> getProjectParticipants(@AuthenticationPrincipal SecurityDetails details,
+                                                                         @RequestParam(name = "status", defaultValue = "IN_PROGRESS", required = false) ParticipationStatus status){
+        return ResponseEntity.ok(service.getProjectParticipants(details, status));
     }
 
     @PatchMapping("/initiative/participant")
@@ -119,10 +119,11 @@ public class IndividualController {
 
     @GetMapping("/initiative/applications")
     public ResponseEntity<PagedModel<VolunteerApplicationDto>> getProjectApplication(@AuthenticationPrincipal SecurityDetails details,
-                                                                               @RequestParam(name = "pageNum", defaultValue = "0") int pageNum,
-                                                                               @RequestParam(name = "pageSize", defaultValue = "30") int pageSize){
+                                                                                     @RequestParam(name = "status", required = false, defaultValue = "APPLIED") ApplicationStatus status,
+                                                                                     @RequestParam(name = "pageNum", defaultValue = "0") int pageNum,
+                                                                                     @RequestParam(name = "pageSize", defaultValue = "30") int pageSize){
         PageRequest request = PageRequest.of(pageNum, pageSize);
-        return ResponseEntity.ok(service.getProjectApplications(details, request));
+        return ResponseEntity.ok(service.getProjectApplications(details, status, request));
     }
 
     @GetMapping("/initiative/donations")
@@ -152,13 +153,13 @@ public class IndividualController {
 
     @PatchMapping("/initiative/applications/{id}/accept")
     public ResponseEntity<Void> acceptApplication(@AuthenticationPrincipal SecurityDetails details, @PathVariable("id") Long id){
-        service.approveApplication(id);
+        service.approveApplication(id, details);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/initiative/applications/{id}/reject")
-    public ResponseEntity<Void> rejectApplication(@PathVariable("id") Long id){
-        service.rejectApplication(id);
+    public ResponseEntity<Void> rejectApplication(@PathVariable("id") Long id, @AuthenticationPrincipal SecurityDetails details){
+        service.rejectApplication(id, details);
         return ResponseEntity.noContent().build();
     }
 

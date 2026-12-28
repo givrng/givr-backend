@@ -3,7 +3,9 @@ package com.backend.givr.organization.controllers;
 import com.backend.givr.organization.dtos.*;
 
 import com.backend.givr.shared.dtos.*;
+import com.backend.givr.shared.enums.ApplicationStatus;
 import com.backend.givr.shared.enums.MediaUploadPurpose;
+import com.backend.givr.shared.enums.ParticipationStatus;
 import com.backend.givr.shared.service.*;
 import com.backend.givr.organization.service.OrganizationService;
 import com.backend.givr.shared.entity.GivrMessage;
@@ -15,6 +17,7 @@ import com.backend.givr.volunteer.dtos.AuthDetailsDto;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,6 +45,8 @@ public class OrganizationController {
     private ParticipationService participationService;
 
     private final CloudinaryService cloudinaryService;
+    private final ProjectService projectService;
+
     @Autowired
     private LogoutService logoutService;
 
@@ -107,12 +112,19 @@ public class OrganizationController {
         return ResponseEntity.ok(mapper.toDtos(service.getProjects(details)));
     }
 
+    @GetMapping("/projects/stats")
+    public ResponseEntity<ProjectStats> getProjectStats(@AuthenticationPrincipal SecurityDetails details){
+        return ResponseEntity.ok(projectService.getProjectStats(details));
+    }
+
     @GetMapping("/projects/participants")
     @PreAuthorize(value = "isAuthenticated()")
     public ResponseEntity<PagedModel<ParticipationDto>> getProjectParticipants(@AuthenticationPrincipal SecurityDetails details,
-                                                                         @RequestParam(value = "pageNumber", required = false, defaultValue = "0") int pageNum,
-                                                                         @RequestParam(value = "pageSize", required = false, defaultValue = "40") int pageSize){
-        return ResponseEntity.ok(service.getProjectParticipants(details, pageNum, pageSize));
+                                                                               @RequestParam(name = "status", required = false, defaultValue = "IN_PROGRESS")ParticipationStatus status,
+                                                                               @RequestParam(value = "pageNumber", required = false, defaultValue = "0") int pageNum,
+                                                                               @RequestParam(value = "pageSize", required = false, defaultValue = "40") int pageSize){
+        PageRequest request = PageRequest.of(pageNum, pageSize);
+        return ResponseEntity.ok(service.getProjectParticipants(details, status, request));
     }
     @PatchMapping("/projects/participant")
     @PreAuthorize(value = "isAuthenticated()")
@@ -157,19 +169,19 @@ public class OrganizationController {
     }
 
     @GetMapping("/projects/applicants")
-    public ResponseEntity<List<VolunteerApplicationDto>> getProjectApplication(@AuthenticationPrincipal SecurityDetails details){
-        return ResponseEntity.ok(service.getProjectApplications(details));
+    public ResponseEntity<List<VolunteerApplicationDto>> getProjectApplication(@AuthenticationPrincipal SecurityDetails details, @RequestParam(required = false, name = "status", defaultValue = "APPLIED") ApplicationStatus status){
+        return ResponseEntity.ok(service.getProjectApplications(details, status));
     }
 
     @PatchMapping("/projects/application/{id}/accept")
     public ResponseEntity<Void> acceptApplication(@AuthenticationPrincipal SecurityDetails details, @PathVariable("id") Long id){
-        service.approveApplication(id);
+        service.approveApplication(id, details);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/projects/application/{id}/reject")
-    public ResponseEntity<Void> rejectApplication(@PathVariable("id") Long id){
-        service.rejectApplication(id);
+    public ResponseEntity<Void> rejectApplication(@PathVariable("id") Long id, @AuthenticationPrincipal SecurityDetails details){
+        service.rejectApplication(id, details);
         return ResponseEntity.noContent().build();
     }
 

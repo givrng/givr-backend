@@ -67,11 +67,11 @@ givr:
   baseUrl: ${API_BASEURL}
   creator:
     individual:
-      freeProjectCount: 1
+      freeProjectCount: ${DEFAULT_FREE_INITIATIVE_COUNT:-1}
   verification:
-    organization_verification_fee: 2000.00
-    individual_verification_fee: 3000.00
-    initiative_creation_fee: 3000.00
+    organization_verification_fee: ${ORG_VERIFICATION_FEE:-2000.00}
+    individual_verification_fee: ${INDIVIDUAL_VERIFICATION_FEE:-1000.00}
+    initiative_creation_fee: ${INITIATIVE_VERIFICATION_FEE:-3000.00}
   allowed:
     origins: ${ALLOWED_ORIGINS}
     admins: ${ALLOWED_ADMINS}
@@ -98,6 +98,8 @@ qore:
 client:
   app:
     baseUrl: ${CLIENT_BASE_URL}
+    supportUrl: ${SUPPORT_URL:}
+    preferencesUrl: ${PREFERENCE_URL:}
 jwt:
   secret: ${JWT_SECRET}
 OTP:

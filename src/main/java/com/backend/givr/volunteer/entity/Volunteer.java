@@ -3,8 +3,7 @@ package com.backend.givr.volunteer.entity;
 import com.backend.givr.shared.entity.Location;
 import com.backend.givr.shared.entity.Skill;
 import com.backend.givr.shared.entity.VolunteerCertificate;
-import com.backend.givr.shared.enums.AuthProviderType;
-import com.backend.givr.shared.enums.VerificationStatus;
+import com.backend.givr.shared.enums.*;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import lombok.Getter;
@@ -12,6 +11,7 @@ import lombok.Setter;
 import org.hibernate.validator.constraints.URL;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -31,6 +31,16 @@ public class Volunteer {
     private String middleName;
     private String lastname;
     private String phoneNumber;
+
+    // BIO Data
+    @Enumerated(EnumType.STRING)
+    private EmploymentLevel employmentLevel;
+    @Enumerated(EnumType.STRING)
+    private EducationLevel educationLevel;
+    @Enumerated(EnumType.STRING)
+    private Gender gender;
+    private LocalDate dob;
+    // ----end----
 
     // Security information
     @Email(message = "Invalid email format")
@@ -97,6 +107,10 @@ public class Volunteer {
         firstname = session.getFirstname();
         middleName = session.getMiddleName();
         lastname = session.getLastname();
+        dob = session.getDateOfBirth();
+        employmentLevel = session.getEmploymentLevel();
+        educationLevel = session.getEducationLevel();
+        gender = session.getGender();
         verificationStatus = VerificationStatus.VERIFIED;
     }
 }

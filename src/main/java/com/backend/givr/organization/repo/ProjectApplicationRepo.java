@@ -26,4 +26,9 @@ public interface ProjectApplicationRepo extends JpaRepository<ProjectApplication
 
     int countByStatusAndOrganization(ApplicationStatus applicationStatus, Organization organization);
 
+    long countByProjectCreatorAndStatus(Creator creator, ApplicationStatus status);
+
+    Optional<ProjectApplication> findByIdAndOrganization(Long applicationId, Organization organization);
+
+    Optional<ProjectApplication> findByIdAndProjectCreator(Long applicationId, Creator creator);
 }

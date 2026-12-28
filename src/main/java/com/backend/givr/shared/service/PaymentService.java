@@ -112,7 +112,12 @@ public class PaymentService {
 
             var session = volunteerVerificationSessionService.getVerificationSessionByVolunteer(volunteer);
             helper.createGivrTransaction(payment, TransactionType.VOLUNTEER_PAYMENT);
-
+            try{
+                emailService.sendOnboardingPaymentConfirmed(volunteer.getFirstname(),
+                        payment.getAmount().toPlainString(), payment.getTransactionRef(), "", email);
+            }catch (RuntimeException e){
+                log.error("Failed to send onboarding notification because {}", e.getLocalizedMessage());
+            }
             session.ifPresent(s-> verificationWorker.verifyVolunteer(s, payment));
         } else if (transactionRef.startsWith("Project")) {
             Project project = (Project) Hibernate.unproxy(payment.getProject());

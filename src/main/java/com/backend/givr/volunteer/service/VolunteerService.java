@@ -223,7 +223,7 @@ public class VolunteerService {
         Optional<Volunteer> volunteer = detailsService.getDetails(email);
         if(volunteer.isPresent()){
             Volunteer details = volunteer.get();
-            if(details.getAuthProvider() != AuthProviderType.GOOGLE)
+            if(details.getAuthProvider() == AuthProviderType.LOCAL)
                 emailService.sendOtpTo(email, AccountType.VOLUNTEER, purpose);
             else
                 emailService.sendPasswordChangeNotificationForOauthUser(email);

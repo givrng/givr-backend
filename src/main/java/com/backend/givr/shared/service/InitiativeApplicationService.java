@@ -1,5 +1,6 @@
 package com.backend.givr.shared.service;
 
+import com.backend.givr.organization.repo.ProjectApplicationRepo;
 import com.backend.givr.shared.dtos.DonationUpdateDto;
 import com.backend.givr.shared.dtos.InitiativeApplicationForm;
 import com.backend.givr.shared.dtos.InitiativeResourceDto;
@@ -13,6 +14,7 @@ import com.backend.givr.shared.entity.projects.Initiative;
 import com.backend.givr.shared.entity.projects.InitiativeItem;
 import com.backend.givr.shared.enums.*;
 import com.backend.givr.shared.exceptions.IllegalOperationException;
+import com.backend.givr.shared.interfaces.SecurityDetails;
 import com.backend.givr.shared.repo.DonationRepo;
 import com.backend.givr.shared.repo.InitiativeApplicationRepo;
 import com.backend.givr.volunteer.entity.Volunteer;
@@ -37,7 +39,7 @@ public class InitiativeApplicationService {
     private final ApplicationService applicationService;
     private final InitiativeApplicationRepo repo;
     private final DonationRepo donationRepo;
-    private final EntityManager manager;
+    private final ProjectApplicationRepo applicationRepo;
     private final EmailService emailService;
 
     @Transactional
@@ -97,8 +99,10 @@ public class InitiativeApplicationService {
         }).toList() ;
     }
 
-    public void updateApplicationStatus(Long applicationId, ApplicationStatus status){
-        ProjectApplication projectApplication = manager.getReference(ProjectApplication.class, applicationId );
+    public void updateApplicationStatus(Long applicationId, Creator creator,  ApplicationStatus status){
+        ProjectApplication projectApplication = applicationRepo.findByIdAndProjectCreator(applicationId, creator)
+                .orElseThrow(()->new EntityNotFoundException("initiative does not exist"));
+
         InitiativeApplication application = repo.findByProjectApplication(projectApplication)
                 .orElseThrow(()-> new EntityNotFoundException("Initiative application does not exist"));
         applicationService.changeApplicationStatus(application.getProjectApplication(), status, ProjectType.Individual);
@@ -147,7 +151,7 @@ public class InitiativeApplicationService {
                 // Notify user of donation
                 try{
                     emailService.sendInitiativeContributionConfirmed(volunteer.getFirstname(),
-                            donation.getItem().getInitiative().getTitle(), donation.getItem().getResource().getName(), statusName, "",
+                            donation.getItem().getInitiative().getTitle(), donation.getItem().getResource().getName(), statusName, donation.getItem().getInitiative().getShareableLink(),
                             volunteer.getEmail());
                 }catch (RuntimeException e){
                     log.error("Failed to notify user of promise fulfilled because {}", e.getLocalizedMessage());
@@ -182,8 +186,8 @@ public class InitiativeApplicationService {
 
     }
 
-    public PagedModel<VolunteerApplicationDto> getInitiativeApplications(String individual, PageRequest request) {
+    public PagedModel<VolunteerApplicationDto> getInitiativeApplications(String individual, ApplicationStatus status, PageRequest request) {
         Creator creator = creatorService.getCreatorByIndividualId(individual);
-        return applicationService.getInitiativeApplications(creator, request);
+        return applicationService.getInitiativeApplications(creator, status, request);
     }
 }

@@ -36,7 +36,7 @@ public class VolunteerVerificationSessionService {
 
     public Page<VolunteerVerificationSession> getVerificationSessions(ReviewStatus status, PageRequest request) {
         if(status == null)
-            return repo.findAll(request);
-        return repo.findByReviewStatus(status, request);
+            return repo.getAll(request);
+        return repo.findAllByReviewStatus(status, request);
     }
 }

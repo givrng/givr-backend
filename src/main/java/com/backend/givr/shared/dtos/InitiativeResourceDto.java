@@ -10,6 +10,6 @@ public class InitiativeResourceDto {
     private String resource;
     private String resourceId;
     @Min(value = 1, message = "Must request for at least 1 resource")
-    private int quantity;
-    private int quantityDonated;
+    private Integer quantity;
+    private Integer quantityDonated;
 }

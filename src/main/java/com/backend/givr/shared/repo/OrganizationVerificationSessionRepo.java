@@ -8,6 +8,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -18,5 +20,27 @@ public interface OrganizationVerificationSessionRepo extends JpaRepository<Organ
     Optional<OrganizationVerificationSession> findByOrganization(Organization organization);
 
     @Nullable
-    Page<OrganizationVerificationSession> findByReviewStatus(ReviewStatus status, Pageable pageable);
+    @Query(value = """
+    SELECT ov from OrganizationVerificationSession ov
+        JOIN ov.organization o
+            where o.status IS NOT Null
+                AND ov.reviewStatus =:status
+    """, countQuery = """
+            SELECT count(ov) from OrganizationVerificationSession ov
+        JOIN ov.organization o
+            where o.status IS NOT Null
+                AND ov.reviewStatus =:status
+            """)
+    Page<OrganizationVerificationSession> findByReviewStatus(@Param("status") ReviewStatus status, Pageable pageable);
+
+    @Query(value = """
+    SELECT ov from OrganizationVerificationSession ov
+        JOIN ov.organization o
+            where o.status is not null
+    """, countQuery = """
+            SELECT ov from OrganizationVerificationSession ov
+            JOIN ov.organization o
+                where o.status is not null
+            """)
+    Page<OrganizationVerificationSession> getAll(Pageable pageable);
 }

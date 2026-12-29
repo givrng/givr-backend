@@ -193,9 +193,9 @@ public class AdminService {
                 session.setReviewStatus(ReviewStatus.Rejected);
                 session.getVolunteer().setVerificationStatus(VerificationStatus.UNVERIFIED);
                 session.setReview(reviewDto.reason());
+                emailService.sendVolunteerVerificationRejected(session.getFirstname(), session.getVolunteer().getEmail(),
+                         session.getReview());
             }
-            emailService.sendVerificationStatusUpdate(session.getFirstname(), session.getVolunteer().getEmail(),
-                    session.getReviewStatus(), session.getReview());
         } catch (JsonProcessingException | RuntimeException e) {
             log.error("Verification failed because {}", e.getLocalizedMessage());
         }
@@ -221,18 +221,23 @@ public class AdminService {
                 reviewer
         ));
     }
-    public @Nullable ReviewResponseDto getLastSessionReview(Long sessionId) {
-        OrganizationVerificationSession session = manager.getReference(OrganizationVerificationSession.class, sessionId);
-        Review review = reviewRepo.findFirstByVerificationSessionOrderByCreatedAt(session).orElseThrow();
+    public @Nullable ReviewResponseDto getLastSessionReview(Long sessionId, AccountType accountType) {
+
+        Review review = switch (accountType){
+            case ORGANIZATION -> {
+                OrganizationVerificationSession session = manager.getReference(OrganizationVerificationSession.class, sessionId);
+                yield reviewRepo.findFirstByVerificationSessionOrderByCreatedAt(session).orElseThrow();
+            }
+            case VOLUNTEER -> getLastVolunteerSessionReview(sessionId);
+            case ADMIN -> throw new IllegalArgumentException() ;
+        };
 
         return  mapper.toDto(review);
     }
 
-    public ReviewResponseDto getLastVolunteerSessionReview(Long sessionId){
+    public Review getLastVolunteerSessionReview(Long sessionId){
         VolunteerVerificationSession session = manager.getReference(VolunteerVerificationSession.class, sessionId);
-        Review review = reviewRepo.findFirstByVolunteerVerificationSessionOrderByCreatedAt(session).orElseThrow();
-
-        return mapper.toDto(review);
+        return reviewRepo.findFirstByVolunteerVerificationSessionOrderByCreatedAt(session).orElseThrow();
     }
 
     public void retryAutomaticVerification(Long sessionId){

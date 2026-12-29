@@ -5,6 +5,7 @@ import com.backend.givr.admin.entity.AdminDetails;
 import com.backend.givr.admin.service.AdminService;
 import com.backend.givr.shared.dtos.InitiativeResponseDto;
 import com.backend.givr.shared.dtos.VolunteerVerificationSessionDto;
+import com.backend.givr.shared.enums.AccountType;
 import com.backend.givr.shared.enums.ProjectStatus;
 import com.backend.givr.shared.service.ParticipationService;
 import com.backend.givr.shared.dtos.ParticipationDto;
@@ -108,8 +109,9 @@ public class AdminController {
 
 
     @GetMapping("/review/{sessionId}")
-    public ResponseEntity<ReviewResponseDto> getLastSessionReview(@PathVariable(name = "sessionId") Long sessionId){
-        return ResponseEntity.ok(service.getLastSessionReview(sessionId));
+    public ResponseEntity<ReviewResponseDto> getLastSessionReview(@PathVariable(name = "sessionId") Long sessionId,
+                                                                  @RequestParam(name = "account", defaultValue = "ORGANIZATION") AccountType account){
+        return ResponseEntity.ok(service.getLastSessionReview(sessionId, account));
     }
 
     @DeleteMapping

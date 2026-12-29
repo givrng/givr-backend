@@ -52,4 +52,7 @@ public interface VolunteerVerificationSessionRepo extends JpaRepository<Voluntee
         WHERE v.verificationStatus IS NOT NULL
             """)
     Page<VolunteerVerificationSession> getAll(Pageable pageable);
+
+    Optional<VolunteerVerificationSession> findBySessionId(String sessionId);
+
 }

@@ -81,6 +81,17 @@ public class VerificationPayment {
         this.updateAt = LocalDateTime.now(ZoneId.of("Africa/Lagos"));
     }
 
+    public String extractVolunteerVerificationSession(){
+       if(transactionRef.startsWith("VOL_"))
+            return transactionRef.substring(4);
+       else
+           return null;
+    }
+
+    public void updateVolunteerSessionTransactionRef(String sessionId){
+        this.transactionRef =  String.format("VOL_%s", sessionId);
+    }
+
     public VerificationPayment(BigDecimal amount, String description, Organization organization){
         this.status = TransactionStatus.PENDING;
         this.amount = amount;

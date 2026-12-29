@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @NoArgsConstructor
@@ -54,6 +55,7 @@ public class VolunteerVerificationSession {
     private EducationLevel educationLevel;
     @Enumerated(EnumType.STRING)
     private VerificationStatus verificationStatus;
+    private String sessionId;
 
     public VolunteerVerificationSession(VolunteerVerificationDto verificationDto, Volunteer volunteer){
         this.idNumber = verificationDto.idNumber();
@@ -69,6 +71,7 @@ public class VolunteerVerificationSession {
         this.gender = verificationDto.gender();
         this.educationLevel = verificationDto.educationLevel();
         this.employmentLevel = verificationDto.employmentLevel();
+        this.sessionId = UUID.randomUUID().toString();
     }
 
     public void update(VolunteerVerificationDto verificationDto){

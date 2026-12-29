@@ -110,7 +110,7 @@ public class PaymentService {
             volunteer.setVerificationStatus(VerificationStatus.PENDING);
             email = volunteer.getEmail();
 
-            var session = volunteerVerificationSessionService.getVerificationSessionByVolunteer(volunteer);
+            var session = volunteerVerificationSessionService.getVerificationSessionBySessionId(payment.extractVolunteerVerificationSession());
             helper.createGivrTransaction(payment, TransactionType.VOLUNTEER_PAYMENT);
             try{
                 emailService.sendOnboardingPaymentConfirmed(volunteer.getFirstname(),

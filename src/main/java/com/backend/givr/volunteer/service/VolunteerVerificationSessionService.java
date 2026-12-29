@@ -30,8 +30,8 @@ public class VolunteerVerificationSessionService {
         repo.save(session);
     }
 
-    public Optional<VolunteerVerificationSession> getVerificationSessionByVolunteer(Volunteer volunteer){
-        return repo.findByVolunteer(volunteer);
+    public Optional<VolunteerVerificationSession> getVerificationSessionBySessionId(String sessionId){
+        return repo.findBySessionId(sessionId);
     }
 
     public Page<VolunteerVerificationSession> getVerificationSessions(ReviewStatus status, PageRequest request) {

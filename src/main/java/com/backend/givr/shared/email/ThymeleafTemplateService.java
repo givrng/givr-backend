@@ -138,6 +138,13 @@ public class ThymeleafTemplateService {
         return engine.process("email/verificationUpdate", context);
     }
 
+    public String volunteerVerificationRejected(String firstname, String reason){
+        Context context = new Context();
+        context.setVariable("firstname", firstname);
+        context.setVariable("reason", reason);
+        context.setVariable("logoUrl", logoUrl);
+        return renderInitiative("individual-verification-rejected", context);
+    }
 
     public String individualVerificationSuccess(@NotBlank String firstname) {
         Context context = new Context();

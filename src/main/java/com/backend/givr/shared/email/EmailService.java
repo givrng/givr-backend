@@ -296,6 +296,13 @@ public class EmailService {
     }
 
     @Async
+    public void sendVolunteerVerificationRejected(@NotBlank String firstname, String email, String reason) {
+        String html = emailTemplateService.volunteerVerificationRejected(firstname, reason);
+        sendEmail(html, email, "Oops, your account verification got rejected");
+    }
+
+
+    @Async
     public void sendIndividualAccountVerified(@NotBlank String firstname, String email) {
         String html = emailTemplateService.individualVerificationSuccess(firstname);
         sendEmail(html, email, "Your Givr Individual Access is now active! 💙");

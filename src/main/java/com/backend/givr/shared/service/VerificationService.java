@@ -116,31 +116,24 @@ public class VerificationService {
 
         IDType type = verificationDto.idType();
         String number = verificationDto.idNumber().toUpperCase().trim();
-//        Optional<VolunteerVerificationSession> optionalVerificationSession = volunteerVerificationSessionService.findByIdTypAndNumber(type, number);
+        Optional<VolunteerVerificationSession> optionalVerificationSession = volunteerVerificationSessionService.findByIdTypAndNumber(type, number);
+
+        if(optionalVerificationSession.isPresent() && volunteer.getVerificationStatus() != null)
+            throw new VerificationPaymentProcessedException("Verification session exist, update Id Type or number before retrying");
 
         String description = String.format("Verification of %s account", volunteer.getVolunteerId());
-//        if(optionalVerificationSession.isPresent() && volunteer.getVerificationStatus() != null){
-//            throw new VerificationPaymentProcessedException("Verification has been paid for, await verification update from admin");
-//        }else if(optionalVerificationSession.isPresent())
-//            return processCheckoutUrl(volunteer, amount,description, verificationDto.callbackUrl());
 
-        var volunteerSession = volunteerVerificationSessionService.getVerificationSessionByVolunteer(volunteer);
-        VolunteerVerificationSession session;
-        if(volunteerSession.isPresent()){
-            session = volunteerSession.get();
-            session.update(verificationDto);
-        }else session = new VolunteerVerificationSession(verificationDto, volunteer);
+        VolunteerVerificationSession session = new VolunteerVerificationSession(verificationDto, volunteer);
 
         volunteerVerificationSessionService.save(session);
 
-        return processCheckoutUrl(volunteer, amount, description, verificationDto.callbackUrl());
+        return processCheckoutUrl(volunteer, session.getSessionId(), amount, description, verificationDto.callbackUrl());
     }
 
-    private CheckoutResponse processCheckoutUrl(Volunteer volunteer, Double amount, String description, String callbackUrl){
-
+    private CheckoutResponse processCheckoutUrl(Volunteer volunteer, String sessionId, Double amount, String description, String callbackUrl){
         VerificationPayment payment = createVerificationPayment(amount,  description,
                 volunteer);
-
+        payment.updateVolunteerSessionTransactionRef(sessionId);
         payment.setCallbackUrl(callbackUrl);
         String email = volunteer.getEmail();
         var checkout = merchant.initializePayment(email, payment);

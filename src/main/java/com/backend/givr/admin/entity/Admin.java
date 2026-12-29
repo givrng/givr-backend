@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import net.minidev.json.annotate.JsonIgnore;
 
 @Entity
 @Getter
@@ -13,16 +14,19 @@ import lombok.Setter;
 public class Admin {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @JsonIgnore
     private String adminId;
 
     @Column(unique = true)
     private String email;
 
     @Setter
+    @JsonIgnore
     private Boolean isAdmin;
 
     @Setter
     @Enumerated(EnumType.STRING)
+    @JsonIgnore
     private AdminRole role;
 
     private Admin(String email, AdminRole role){

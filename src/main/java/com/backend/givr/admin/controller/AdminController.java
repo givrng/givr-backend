@@ -110,7 +110,9 @@ public class AdminController {
 
     @GetMapping("/review/{sessionId}")
     public ResponseEntity<ReviewResponseDto> getLastSessionReview(@PathVariable(name = "sessionId") Long sessionId,
-                                                                  @RequestParam(name = "account", defaultValue = "ORGANIZATION") AccountType account){
+                                                                  @RequestParam(name = "account") AccountType account){
+        if(account == null || account == AccountType.ADMIN)
+            throw new IllegalArgumentException();
         return ResponseEntity.ok(service.getLastSessionReview(sessionId, account));
     }
 

@@ -237,7 +237,8 @@ public class AdminService {
 
     public Review getLastVolunteerSessionReview(Long sessionId){
         VolunteerVerificationSession session = manager.getReference(VolunteerVerificationSession.class, sessionId);
-        return reviewRepo.findFirstByVolunteerVerificationSessionOrderByCreatedAt(session).orElseThrow();
+        return reviewRepo.findFirstByVolunteerVerificationSessionOrderByCreatedAt(session).orElseThrow(()-> new EntityNotFoundException("No admin review for session "+ sessionId));
+
     }
 
     public void retryAutomaticVerification(Long sessionId){
